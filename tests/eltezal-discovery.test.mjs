@@ -34,11 +34,11 @@ test('filters and sorting still govern both visible and expandable inventory',()
  assert.equal(listingGridMarkup([],12,card,true),'');
 });
 
-test('all other guides retain their existing twelve-card rendering',()=>{
+test('guides without the explicit opt-in retain their existing twelve-card rendering',()=>{
  assert.equal(cards(listingGridMarkup(selected,12,card)).length,12);
  assert.equal(cards(listingGridMarkup(selected,24,card,false)).length,24);
  const dir=new URL('../templates/',import.meta.url);
- for(const name of readdirSync(dir).filter(x=>x.endsWith('.html')&&x!=='el-tezal-real-estate.html')){
+ for(const name of readdirSync(dir).filter(x=>x.endsWith('.html')&&!["el-tezal-real-estate.html","condos-for-sale-cerritos-beach.html","houses-villas-for-sale-cerritos-beach.html","land-for-sale-cerritos-beach.html","houses-villas-for-sale-todos-santos.html","land-for-sale-todos-santos.html"].includes(x))){
   assert.doesNotMatch(readFileSync(new URL(name,dir),'utf8'),/"retainListingCards"\s*:\s*true/);
  }
 });
