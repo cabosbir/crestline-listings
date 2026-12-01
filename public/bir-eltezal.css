@@ -1,4 +1,5 @@
 /* El Tezal additions are scoped to this guide. */
+.tezal-guide .ov-card[hidden]{display:none!important}
 .tezal-guide .tezal-quick-nav{margin:16px 0 0;padding:0;gap:12px 24px;font-size:15px}
 .tezal-guide .tezal-listing-note{font-size:14px;line-height:1.55;margin:10px 0 0;max-width:850px;color:#42556b}
 .tezal-guide .tezal-check-grid{margin:26px 0}

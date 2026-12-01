@@ -40,6 +40,14 @@ export function filterRows(rows,{kind='',golf='',price='all',beds='0',size='0',m
 export function requestPayload(form,config){return {name:String(form.get('name')||'').trim(),email:String(form.get('email')||'').trim(),phone:'',inquiryType:'buying',
  propertyType:config.types?.length===1?({Condos:'condo',Houses:'house',Land:'land'}[config.types[0]]):'',preferredAgent:'Don Weis',agentEmail:'don@bircabo.com',website:String(form.get('website')||''),
  message:`${config.title}\nSource: https://www.bircabo.com/${config.path}\nBudget (USD): ${form.get('budget')||'Not specified'}\nBuying timeframe: ${form.get('timing')||'Not specified'}\n\n${String(form.get('message')||'').trim()}`};}
+// Keep expandable results in the rendered document on opted-in guides. The
+// same Show more control reveals them; photo requests still cover visible cards only.
+export function listingGridMarkup(selected,limit,card,retainAll=false){
+ return (retainAll?selected:selected.slice(0,limit)).map((row,index)=>{
+  const html=card(row);
+  return retainAll&&index>=limit?html.replace('<article ','<article hidden '):html;
+ }).join('');
+}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
  const config=JSON.parse(document.getElementById('bir-page-config').textContent),grid=document.getElementById('ov-grid'),status=document.getElementById('ov-status'),more=document.getElementById('ov-more'),empty=document.getElementById('ov-empty'),form=document.getElementById('ov-filters');
@@ -62,7 +70,7 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
   for(const x of data.results||[]){if(!requested.has(x.ListingKey)||x.StandardStatus!=='Active'||x.InternetEntireListingDisplayYN===false||!['Condos','Houses','Land'].includes(x.PropertyType)||(x.PropertyType!=='Land'&&x.General_sp_Description_co_Construction!=='Completed'))continue;const src=x.Media?.[0]?.MediaURL;if(typeof src==='string'&&src.startsWith('https://'))photos.set(x.ListingKey,src);}
  }catch{/* Details and contact remain available if a photo service is unavailable. */}}
  if(stamp!==version)return;for(const row of visible){const container=[...grid.querySelectorAll('[data-mls]')].find(x=>x.dataset.mls===row.mls)?.querySelector('.ov-image-link');if(!container)continue;const src=photos.get(row.key);if(src&&!container.querySelector('img')){const img=document.createElement('img');img.src=src;img.alt=row.name+' — listing photo';img.width=600;img.height=400;img.loading='lazy';container.replaceChildren(img);}else if(!src){const span=container.querySelector('span');if(span)span.textContent='Open photos & details';}}}
- function render(){if(!simpleListings)rememberCollectionFilters(controls);const selected=filterRows(rows,choices()),visible=selected.slice(0,limit),stamp=++version;grid.innerHTML=visible.map(card).join('');more.hidden=selected.length<=limit;more.textContent=`Show ${Math.min(12,Math.max(0,selected.length-limit))} more properties`;empty.hidden=selected.length!==0;empty.textContent=selected.length===0?emptyMessage:'';
+ function render(){if(!simpleListings)rememberCollectionFilters(controls);const selected=filterRows(rows,choices()),visible=selected.slice(0,limit),stamp=++version;grid.innerHTML=listingGridMarkup(selected,limit,card,config.retainListingCards===true);more.hidden=selected.length<=limit;more.textContent=`Show ${Math.min(12,Math.max(0,selected.length-limit))} more properties`;empty.hidden=selected.length!==0;empty.textContent=selected.length===0?emptyMessage:'';
  status.innerHTML=simpleListings?`<span class="ov-checked">Availability checked ${esc(checked)}.</span>`:`<span>${selected.length} matching ${selected.length===1?'property':'properties'} · Showing ${visible.length}</span>${priceSortButton(choices().sort)}<span class="ov-checked">Availability checked ${esc(checked)}.</span>`;details.update(rows);void loadPhotos(visible,stamp);}
  function clear(message){rows=[];version++;grid.replaceChildren();more.hidden=true;empty.hidden=true;status.textContent=message;details.update([]);if(comparison)comparison.innerHTML=cascadasComparison(null,floorPlans);if(marketSummary)marketSummary.innerHTML=cascadasMarketSummary(null);}
  async function refresh(){
