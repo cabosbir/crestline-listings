@@ -18,6 +18,14 @@ export function filterCondos(rows,{price='all',beds='0',view='',community='',sub
   const range=price==='all'?null:price.split('-').map(Number);
   return sortByPrice(rows.filter(x=>(!range||(x.price!==null&&x.price>=range[0]&&x.price<range[1]))&&(!Number(beds)||(x.beds!=null&&x.beds>=Number(beds)))&&(!view||x.view===view)&&matchesCollectionLocation(x,{area,mlsArea,mlsCommunity,subdivision,community})),sort);
 }
+// Retain matching detail links while Show more controls the visible cards.
+// Photo requests still cover only the visible selection.
+export function condoGridMarkup(selected,limit,card){
+  return selected.map((row,index)=>{
+    const html=card(row);
+    return index>=limit?html.replace('<article ','<article hidden '):html;
+  }).join('');
+}
 export function shortlistPayload(form){
   return {name:String(form.get('name')||'').trim(),email:String(form.get('email')||'').trim(),phone:'',inquiryType:'buying',propertyType:'condo',preferredAgent:'Don Weis',agentEmail:'don@bircabo.com',website:String(form.get('website')||''),
     message:`Cabo San Lucas completed ocean-view condo shortlist\nSource: https://www.bircabo.com/ocean-view-condos-cabo-san-lucas.html\nBudget (USD): ${form.get('budget')||'Not specified'}\nBuying timeframe: ${form.get('timing')||'Not specified'}\n\n${String(form.get('message')||'').trim()}`};
@@ -52,7 +60,7 @@ if(typeof document!=='undefined'){
     }
   }
   function render(){rememberCollectionFilters([...COLLECTION_LOCATION_FIELDS, ["price", "ov-price", "all"], ["beds", "ov-beds", "0"], ["view", "ov-view", ""], ["sort", "ov-sort", "price-desc"]]);const selected=filterCondos(rows,choices()),visible=selected.slice(0,limit),stamp=++version;
-    grid.innerHTML=visible.map(card).join('');more.hidden=selected.length<=limit;more.textContent=`Show ${Math.min(12,Math.max(0,selected.length-limit))} more condos`;empty.hidden=selected.length!==0;
+    grid.innerHTML=condoGridMarkup(selected,limit,card);more.hidden=selected.length<=limit;more.textContent=`Show ${Math.min(12,Math.max(0,selected.length-limit))} more condos`;empty.hidden=selected.length!==0;
     status.innerHTML=`<span>${selected.length} matching ${selected.length===1?'condo':'condos'} · Showing ${visible.length}</span>${priceSortButton(document.querySelector('#ov-sort').value)}<span class="ov-checked">Availability checked ${esc(checkedAt)}.</span>`;
     void loadPhotos(visible,stamp);details.update(rows);
   }
