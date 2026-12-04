@@ -95,6 +95,12 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+# Allow this public search tutorial, buyer guide and tutorial media.
+Allow: /how-to-use-cabo-mls-search.html
+Allow: /buying-property-in-cabo.html
+Allow: /videos/bir-mls-search-guide-20261204.mp4
+Allow: /videos/bir-mls-search-guide-20261204.vtt
+Allow: /videos/bir-mls-search-guide-20261204.jpg
 # Allow requested reads of these public community listings and guides.
 Allow: /casa-sol-y-luna-cerritos.html
 Allow: /las-cascadas-de-pedregal-condos-for-sale.html

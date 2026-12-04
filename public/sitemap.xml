@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   
   
   <url>
@@ -131,7 +131,7 @@
 <url><loc>https://www.bircabo.com/cerritos-beach-real-estate.html</loc><lastmod>2026-10-31</lastmod></url>
 <url><loc>https://www.bircabo.com/el-pescadero-real-estate.html</loc><lastmod>2026-10-14</lastmod></url>
 <url><loc>https://www.bircabo.com/todos-santos-real-estate.html</loc><lastmod>2026-10-14</lastmod></url>
-<url><loc>https://www.bircabo.com/buying-property-in-cabo.html</loc><lastmod>2026-10-07</lastmod></url>
+<url><loc>https://www.bircabo.com/buying-property-in-cabo.html</loc><lastmod>2026-12-04</lastmod></url>
 <url><loc>https://www.bircabo.com/los-cabos-property-owner-resources.html</loc><lastmod>2026-10-07</lastmod></url>
 <url><loc>https://www.bircabo.com/cabo-homes-for-sale.html</loc><lastmod>2026-10-16</lastmod></url>
 <url><loc>https://www.bircabo.com/cabo-land-for-sale.html</loc><lastmod>2026-10-10</lastmod></url>
@@ -254,4 +254,15 @@
   <url><loc>https://www.bircabo.com/san-jose-del-cabo-condos-for-sale-under-750k.html</loc><lastmod>2026-10-17</lastmod></url>
   <url><loc>https://www.bircabo.com/san-jose-del-cabo-land-for-sale-under-500k.html</loc><lastmod>2026-10-17</lastmod></url>
   <url><loc>https://www.bircabo.com/casa-sol-y-luna-cerritos.html</loc><lastmod>2026-10-31</lastmod></url>
+  <url>
+    <loc>https://www.bircabo.com/how-to-use-cabo-mls-search.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://www.bircabo.com/videos/bir-mls-search-guide-20261204.jpg</video:thumbnail_loc>
+      <video:title>How to use BIR’s Cabo MLS search</video:title>
+      <video:description>Follow BIR’s property-search filters from Condos to Cascadas, learn when to choose See results, and use the optional view filters, listing photos and map.</video:description>
+      <video:content_loc>https://www.bircabo.com/videos/bir-mls-search-guide-20261204.mp4</video:content_loc>
+      <video:duration>158</video:duration>
+    </video:video>
+  </url>
 </urlset>
