@@ -29,6 +29,7 @@ const typeLabel=document.querySelector('label[for="PropertyType"]');typeLabel.te
 $('filters').prepend(typeLabel,$('PropertyType'));
 let filters={...initialFilters},rows=[],matches=[],shown=24,map,layer;
 const primaryView=mountPrimaryView($('view'));
+$('SubdivisionName').nextElementSibling.after(document.querySelector('label[for="primary-view-toggle"]'),$('view').parentElement);
 $('query').value=filters.query;
 const alertParam=new URLSearchParams(location.hash.slice(1)).get('alert');
 const alertIds=alertParam===null?null:[...new Set(alertParam.split(','))];
@@ -88,14 +89,14 @@ let savedProperties=[];
 try{const value=JSON.parse(localStorage.getItem(savedKey)||'[]');if(Array.isArray(value))savedProperties=value.filter(p=>p&&typeof p.key==='string'&&/^\d{1,40}$/.test(p.key)&&typeof p.mls==='string').slice(0,500);}catch{}
 const savedBar=document.createElement('div');savedBar.className='saved-bar';
 const savedOpen=document.createElement('button');savedOpen.type='button';savedOpen.className='saved-primary';
-const savedNote=document.createElement('p');savedNote.innerHTML='<strong>Keep your favorites. Compare your choices.</strong><span>Click <b>Save property</b> (up to 50) on any listing, then open <b>Saved &amp; Compare</b> to review your favorites and compare up to three side by side.</span><small>Two free ways to save: keep favorites on this device without signing in, or use My Account to save across devices.</small>';
+const savedNote=document.createElement('p');savedNote.innerHTML='<strong>Keep your favorites. Compare your choices.</strong><span>Click <b>Save property</b> (up to 50) on any listing, then open <b>Saved &amp; Compare</b> to review your favorites and compare up to three side by side. To remove a property, click its <b>Saved — click to remove</b> button.</span><small>Two free ways to save: keep favorites on this device without signing in, or use My Account to save across devices.</small>';
 const savedHelp=document.createElement('details');savedHelp.className='saved-help';const savedSummary=document.createElement('summary');savedSummary.textContent='How to save and compare properties';savedHelp.append(savedSummary,savedNote);
 const savedStatus=document.createElement('p');savedStatus.setAttribute('role','status');savedStatus.className='saved-status';
 const resultActions=document.createElement('div');resultActions.className='result-actions';count.before(resultActions);resultActions.append(count,savedOpen);savedBar.append(savedHelp,savedStatus);document.querySelector('main .bar').after(savedBar);
 const savedDialog=document.createElement('dialog');savedDialog.className='saved-dialog';savedDialog.setAttribute('aria-label','Saved properties');document.body.append(savedDialog);
 function refreshSaveButtons(){
  savedOpen.textContent=`\u2665 Saved & Compare (${savedProperties.length})`;
- document.querySelectorAll('button[data-save-key]').forEach(button=>{const selected=savedProperties.some(p=>p.key===button.dataset.saveKey);button.textContent=selected?'\u2665 Saved':'\u2661 Save property';button.setAttribute('aria-pressed',String(selected));});
+ document.querySelectorAll('button[data-save-key]').forEach(button=>{const selected=savedProperties.some(p=>p.key===button.dataset.saveKey);button.textContent=selected?'\u2665 Saved — click to remove':'\u2661 Save property';button.setAttribute('aria-pressed',String(selected));});
 }
 function toggleSaved(p,source){
  if(accountMode){if(accountUI)void accountUI.toggle(p);else savedStatus.textContent="Your account is loading. Please try again shortly.";return;}
@@ -118,7 +119,7 @@ function offerAccount(source){
  box.append(text,link,keep);if(source?.isConnected)source.after(box);else savedBar.append(box);
 }
 
-function saveButton(p){const button=document.createElement('button');button.type='button';button.className='save-property';button.dataset.saveKey=String(p.ListingKey);const selected=savedProperties.some(item=>item.key===String(p.ListingKey));button.textContent=selected?'\u2665 Saved':'\u2661 Save property';button.setAttribute('aria-pressed',String(selected));button.onclick=()=>toggleSaved(p,button);return button;}
+function saveButton(p){const button=document.createElement('button');button.type='button';button.className='save-property';button.dataset.saveKey=String(p.ListingKey);const selected=savedProperties.some(item=>item.key===String(p.ListingKey));button.textContent=selected?'\u2665 Saved — click to remove':'\u2661 Save property';button.setAttribute('aria-pressed',String(selected));button.onclick=()=>toggleSaved(p,button);return button;}
 
 function propertyLink(p){return 'https://www.bircabo.com/property-search.html?mls='+encodeURIComponent(p.ListingId);}
 function sharingActions(p){
