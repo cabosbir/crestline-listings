@@ -1,6 +1,7 @@
 import {snapshotResponseTime} from './bir-inventory-time.mjs';
 import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, convertSizeUnits,searchEntryFilters,HOMES_CONDOS_LAND} from './bir-pilot-search.mjs';
 import {loadInventory,loadGroupedInventory} from './bir-pilot-inventory.mjs';
+import {mountPrimaryView} from './bir-primary-view.mjs';
 const $ = id => document.getElementById(id);
 document.querySelector('.intro').textContent='Choose a property type, then narrow your search by zone, area, community and subdivision. Each choice narrows the options below it. If you already know the subdivision you want, select it directly.';
 document.querySelector('.steps').remove();
@@ -27,6 +28,7 @@ const initialType=initialFilters.PropertyType;
 const typeLabel=document.querySelector('label[for="PropertyType"]');typeLabel.textContent='TYPE';
 $('filters').prepend(typeLabel,$('PropertyType'));
 let filters={...initialFilters},rows=[],matches=[],shown=24,map,layer;
+const primaryView=mountPrimaryView($('view'));
 $('query').value=filters.query;
 const alertParam=new URLSearchParams(location.hash.slice(1)).get('alert');
 const alertIds=alertParam===null?null:[...new Set(alertParam.split(','))];
@@ -377,7 +379,7 @@ $('filters').addEventListener('input',e=>{
  shown=24;render();if(locationFields.includes(key))fitLocationMap();
 });
 $('clear-location').onclick=()=>{filters={...filters,...Object.fromEntries(locationFields.map(k=>[k,'']))};syncLocations();shown=24;render();fitLocationMap();$('message').textContent='Location cleared. Price, bedrooms and other filters kept.';};
-$('filters').addEventListener('reset',e=>{e.preventDefault();filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared.';});
+$('filters').addEventListener('reset',e=>{e.preventDefault();filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared.';});
 $('sort').onchange=()=>{shown=24;render();};$('more').onclick=()=>{shown+=24;renderCards();$('cards').scrollIntoView({block:'start'});};$('close').onclick=()=>$('inquiry').close();
 const alternateSearch=document.createElement('p');alternateSearch.hidden=true;
 const alternateLink=document.createElement('a');alternateLink.href='/idx-search';alternateLink.textContent='Open standard FLEX search';alternateLink.className='action';
@@ -409,7 +411,7 @@ try{
  if(!Array.isArray(rows))throw new Error('Invalid listing data');
  rows=rows.filter(p=>p.StandardStatus==='Active'&&p.InternetEntireListingDisplayYN!==false&&p.PropertyType!=='Reservations Only');
  controls.forEach(el=>el.disabled=false);
- options('construction',[...new Set(rows.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),'');options('PropertyType',[...new Set([...rows.map(p=>p.PropertyType).filter(Boolean),HOMES_CONDOS_LAND])].sort(),initialType);options('view',[...new Set(rows.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort(),'');syncLocations();
+ options('construction',[...new Set(rows.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),'');options('PropertyType',[...new Set([...rows.map(p=>p.PropertyType).filter(Boolean),HOMES_CONDOS_LAND])].sort(),initialType);primaryView.setOptions([...new Set(rows.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();
  $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${rows.length.toLocaleString()} public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
  $('timestamp').dataset.loadingMethod=loadingMethod;
  if(age>=300000)$('timestamp').textContent+=' The latest inventory update is delayed. You can keep searching these last verified listings. Prices and availability may have changed. Reload for an update.';
@@ -452,7 +454,7 @@ import('./bir-account-ui.mjs').then(async({mountAccount})=>{
  accountUI=await mountAccount(target,{
   ready:()=>ready, getFilters:()=>structuredClone(filters),
   setFavorites:(list,cloud)=>{accountMode=cloud;savedProperties=Array.isArray(list)?list:[];refreshSaveButtons();if(savedDialog.open)renderSaved();savedNote.querySelector('small').textContent=cloud?'Account favorites sync across your devices. Your browser-only favorites are kept separately.':'No signup required. Favorites stay saved in this browser; clearing browser data removes them.';},
-  applyFilters:next=>{filters={...defaults(),...next};for(const [k,v]of Object.entries(filters)){const input=$(k);if(!input)continue;if(k==='financing')input.checked=v;else if(!locationFields.includes(k))input.value=v;}syncLocations();shown=24;render();fitLocationMap();}
+  applyFilters:next=>{filters={...defaults(),...next};for(const [k,v]of Object.entries(filters)){const input=$(k);if(!input)continue;if(k==='financing')input.checked=v;else if(!locationFields.includes(k))input.value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();}
  });
 }).catch(()=>{});
 // Compact phone search: clear routes to filters, listings and optional overview map.
@@ -472,10 +474,14 @@ if(filterFine)filterFine.textContent='Results update as you change filters. Choo
 function seeMatchingResults(){
  const aside=document.querySelector('.layout>aside');
  if(matchMedia('(max-width:760px)').matches&&aside.classList.contains('filters-open'))filterToggle.click();
- $('cards').scrollIntoView({block:'start'});
- $('cards').setAttribute('tabindex','-1');$('cards').focus({preventScroll:true});
+ resultsSort.scrollIntoView({block:'start'});
+ resultsSort.focus({preventScroll:true});
 }
 phoneResults.onclick=seeMatchingResults;
+// Keep the existing sort control with the listings reached by See results.
+const resultsSort=$('sort').parentElement;resultsSort.id='results-sort';resultsSort.className='bir-results-sort';resultsSort.tabIndex=-1;resultsSort.setAttribute('role','region');resultsSort.setAttribute('aria-label','Sort matching properties');
+resultsSort.querySelector('label').textContent='Sort results by';$('cards').before(resultsSort);
+style.textContent+='.bir-results-sort{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #dce4df;border-radius:8px;padding:14px;margin-top:20px;scroll-margin-top:12px}.bir-results-sort label{margin:0;font-size:16px}.bir-results-sort select{width:auto;min-width:230px;max-width:100%;min-height:44px}.bir-results-sort:focus-visible{outline:3px solid #d79a38;outline-offset:3px}@media(max-width:760px){.bir-results-sort{scroll-margin-top:75px}.bir-results-sort select{width:100%}}';
 const filterResults=document.createElement('section');filterResults.className='filter-results-actions';filterResults.setAttribute('aria-label','Search results');
 const filterCount=document.createElement('strong');filterCount.setAttribute('role','status');filterCount.textContent=$('count').textContent;
 new MutationObserver(()=>{filterCount.textContent=$('count').textContent;}).observe($('count'),{childList:true,characterData:true,subtree:true});
@@ -484,3 +490,4 @@ const filterActionRow=document.createElement('div');filterActionRow.append(filte
 const resultsSummary=document.createElement('div');resultsSummary.className='results-summary';$('count').before(resultsSummary);resultsSummary.append($('count'));
 const summaryResultsButton=document.createElement('button');summaryResultsButton.type='button';summaryResultsButton.className='see-results-primary';summaryResultsButton.textContent='See results';summaryResultsButton.onclick=seeMatchingResults;resultsSummary.append(summaryResultsButton);
 style.textContent+='.results-summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.see-results-primary{background:#12666a!important;color:#fff!important;border:2px solid #12666a!important;font-size:18px!important;font-weight:700;min-height:48px;padding:12px 24px!important}.see-results-primary:hover{background:#0b4b50!important}.filter-results-actions{position:sticky;bottom:0;background:#fff;border-top:2px solid #b8d5cf;padding:12px 0;margin-top:16px;z-index:610}.filter-results-actions>strong{display:block;margin-bottom:8px;font-size:18px;color:#124e52}.filter-results-actions>div{display:flex;gap:10px;align-items:center}.filter-results-actions .see-results-primary{flex:1}.filter-results-actions button[type=reset]{background:#fff;color:#345b58;min-height:44px;padding:8px;border:1px solid #8db7ae}.phone-search-nav button:last-child{font-weight:700}@media(max-width:760px){.layout>aside:not(.filters-open) .filter-results-actions{display:none}.layout>aside.filters-open{padding-bottom:150px!important}.layout>aside.filters-open .filter-results-actions{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -3px 12px #0002}.results-summary{width:100%;align-items:stretch}.results-summary .see-results-primary{width:100%}#filters input,#filters select{scroll-margin-bottom:160px}}';
+

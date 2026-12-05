@@ -67,6 +67,8 @@ export function convertSizeUnits(filters,unit) {
 export function filterListings(rows, f) {
   const query = String(f.query || '').trim();
   const mlsNumbers = new Set(query.toLowerCase().replace(/[‐-―−]/g, '-').split(/[,;\s]+/).filter(Boolean));
+  // Keep saved filters as strings: a legacy single view or several exact MLS values.
+  const primaryViews = new Set(typeof f.view === 'string' ? f.view.split('|').filter(Boolean) : []);
   return rows.filter(p => p.StandardStatus === 'Active' && p.InternetEntireListingDisplayYN !== false)
     .filter(p => locationFields.every(k => matchesLocation(p,f,k)))
     .filter(p => !f.PropertyType || (f.PropertyType===HOMES_CONDOS_LAND?['Houses','Condos','Land'].includes(p.PropertyType):p.PropertyType === f.PropertyType))
@@ -76,10 +78,11 @@ export function filterListings(rows, f) {
     .filter(p => matchesPropertyArea(p,f,'Total') && matchesPropertyArea(p,f,'AC'))
     .filter(p => !f.construction || p.General_sp_Description_co_Construction === f.construction)
     .filter(p => matchesPropertyArea(p,f,'Lot'))
-    .filter(p => !f.view || p.General_sp_Description_co_Primary_sp_View === f.view)
+    .filter(p => !f.view || primaryViews.has(p.General_sp_Description_co_Primary_sp_View))
     .filter(p => !f.financing || /^(yes|true)$/i.test(String(p.General_sp_Description_co_Seller_sp_Financing_sp_Offered)))
     .filter(p => !query || mlsNumbers.has(String(p.ListingId || '').trim().toLowerCase()));
 }
 export function coordinates(p) {
   return typeof p.Latitude === 'number' && typeof p.Longitude === 'number' && Math.abs(p.Latitude) <= 90 && Math.abs(p.Longitude) <= 180 && !(p.Latitude === 0 && p.Longitude === 0);
 }
+
