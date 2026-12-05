@@ -38,6 +38,7 @@ for(const value of ['',1,2,3,4,5]){
  const option=document.createElement('option');option.value=String(value);option.textContent=value===''?'Any':value+'+';bathsSelect.append(option);
 }
 $('view').parentElement.after(document.querySelector('label[for="beds"]'),$('beds'),bathsLabel,bathsSelect);
+bathsSelect.after(document.querySelector('label[for="minPrice"]'),$('minPrice'),document.querySelector('label[for="maxPrice"]'),$('maxPrice'));
 $('query').value=filters.query;
 const alertParam=new URLSearchParams(location.hash.slice(1)).get('alert');
 const alertIds=alertParam===null?null:[...new Set(alertParam.split(','))];
