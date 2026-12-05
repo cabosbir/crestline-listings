@@ -10,7 +10,7 @@ export function preferences(input = {}) {
 }
 
 const strings = ['City','MLSAreaMajor','Address_co_Community2','SubdivisionName','PropertyType','view','construction','query'];
-const numbers = ['minPrice','maxPrice','beds','minLot','maxLot','minTotal','maxTotal','minAC','maxAC'];
+const numbers = ['minPrice','maxPrice','beds','baths','minLot','maxLot','minTotal','maxTotal','minAC','maxAC'];
 export function savedSearch(name, input) {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) throw new Error('Give your search a name of up to 80 characters.');
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid search.');
