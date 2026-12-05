@@ -31,7 +31,7 @@ export function mountPrimaryView(select) {
   clear.addEventListener('click',()=>{field.value='';sync();field.dispatchEvent(new Event('input',{bubbles:true}));close();toggle.focus();});
   box.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){event.preventDefault();close();toggle.focus();}});
   doc.addEventListener('click',event=>{if(!box.contains(event.target))close();});
-  box.addEventListener('focusout',()=>{queueMicrotask(()=>{if(!box.contains(doc.activeElement))close();});});
+  box.addEventListener('focusout',event=>{if(event.relatedTarget&&!box.contains(event.relatedTarget))close();});
   sync();
   return {sync,close,setOptions(next){values=next;sync();}};
 }
