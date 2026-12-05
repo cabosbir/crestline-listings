@@ -11,7 +11,7 @@ function matchesLocation(row,filters,key){
   if(key==='Address_co_Community2'&&filters[key]===TODOS_SANTOS_COMMUNITIES)return row.MLSAreaMajor==='Pacific North'&&['Todos Santos','Todos Santos North'].includes(row.Address_co_Community2);
   return row[key]===filters[key];
 }
-export const defaults = () => ({City:'', MLSAreaMajor:'', Address_co_Community2:'', SubdivisionName:'', PropertyType:'', minPrice:'', maxPrice:'', beds:'', view:'', financing:false, query:'', construction:'', minLot:'', maxLot:'', areaUnit:'ft2', minTotal:'', maxTotal:'', minAC:'', maxAC:''});
+export const defaults = () => ({City:'', MLSAreaMajor:'', Address_co_Community2:'', SubdivisionName:'', PropertyType:'', minPrice:'', maxPrice:'', beds:'', baths:'', view:'', financing:false, query:'', construction:'', minLot:'', maxLot:'', areaUnit:'ft2', minTotal:'', maxTotal:'', minAC:'', maxAC:''});
 // Use the same entry selections for readable HTML and the interactive search.
 export function searchEntryFilters(query={}) {
   const type=typeof query.type==='string'?query.type.toLowerCase():'';
@@ -75,6 +75,7 @@ export function filterListings(rows, f) {
     .filter(p => !f.minPrice || (p.ListPrice != null && Number(p.ListPrice) >= Number(f.minPrice)))
     .filter(p => !f.maxPrice || (p.ListPrice != null && Number(p.ListPrice) <= Number(f.maxPrice)))
     .filter(p => !f.beds || (p.BedroomsTotal != null && Number(p.BedroomsTotal) >= Number(f.beds)))
+    .filter(p => !f.baths || ((p.BathroomsTotalDecimal ?? p.BathroomsFull) != null && Number(p.BathroomsTotalDecimal ?? p.BathroomsFull) >= Number(f.baths)))
     .filter(p => matchesPropertyArea(p,f,'Total') && matchesPropertyArea(p,f,'AC'))
     .filter(p => !f.construction || p.General_sp_Description_co_Construction === f.construction)
     .filter(p => matchesPropertyArea(p,f,'Lot'))
