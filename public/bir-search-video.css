@@ -3,8 +3,7 @@
 .bir-video-button:hover{background:#0b5054;color:#fff}
 .bir-search-video-entry .bir-video-button{width:100%;padding:11px 10px;font-size:14px;gap:7px}
 .bir-video-duration{font-size:12px;font-weight:500;opacity:.92;white-space:nowrap}
-.bir-search-video-entry .bir-broker-video-button{display:flex;flex-direction:column;gap:4px;margin-top:10px;background:#edf4f1;color:#12666a}
-.bir-search-video-entry .bir-broker-video-button:hover{background:#dfece6;color:#0b5054}
+.bir-search-video-entry .bir-broker-video-button{display:flex;flex-direction:column;gap:4px;margin-top:10px}
 .bir-broker-video-button-label{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
 .bir-broker-video-button small{font-size:12px;font-weight:500;line-height:1.4}
 .bir-search-video-dialog{width:min(1100px,96vw);max-width:1100px;max-height:94vh;max-height:94dvh;margin:auto;padding:18px;border:1px solid #b8ccc6;border-radius:12px;background:#fff;color:#183d49;overflow:auto}
