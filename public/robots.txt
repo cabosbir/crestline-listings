@@ -95,6 +95,11 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+# Allow this public buyer-search lesson and its media.
+Allow: /search-like-a-broker-cabo-condos.html
+Allow: /videos/search-like-a-broker-cabo-condos-20261205.mp4
+Allow: /videos/search-like-a-broker-cabo-condos-20261205.vtt
+Allow: /videos/search-like-a-broker-cabo-condos-20261205.jpg
 # Allow this public search tutorial, buyer guide and tutorial media.
 Allow: /how-to-use-cabo-mls-search.html
 Allow: /buying-property-in-cabo.html
