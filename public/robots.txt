@@ -95,6 +95,11 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+# Public Mexican bank trust video and its supporting media.
+Allow: /can-americans-buy-property-in-mexico.html
+Allow: /videos/cabo-property-trust-20261206.mp4
+Allow: /videos/cabo-property-trust-20261206.vtt
+Allow: /videos/cabo-property-trust-20261206.jpg
 Allow: /videos/search-like-a-broker-cabo-condos-20261206.mp4
 Allow: /videos/search-like-a-broker-cabo-condos-20261206.jpg
 Allow: /videos/search-like-a-broker-cabo-condos-20261206.vtt
