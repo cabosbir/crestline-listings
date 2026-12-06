@@ -265,4 +265,16 @@
       <video:duration>158</video:duration>
     </video:video>
   </url>
+  <url>
+    <loc>https://www.bircabo.com/search-like-a-broker-cabo-condos.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://www.bircabo.com/videos/search-like-a-broker-cabo-condos-20261205.jpg</video:thumbnail_loc>
+      <video:title>Search Like a Broker: Cabo Condos up to $500K with Blue-Water Views</video:title>
+      <video:description>Watch BIR’s broker-led Cabo condo search for a budget up to $500K: filter completed condos, compare blue-water views and save CSL and Corridor favorites.</video:description>
+      <video:content_loc>https://www.bircabo.com/videos/search-like-a-broker-cabo-condos-20261205.mp4</video:content_loc>
+      <video:duration>300</video:duration>
+      <video:publication_date>2026-12-06T01:14:50.698Z</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
