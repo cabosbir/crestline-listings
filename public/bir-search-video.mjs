@@ -53,7 +53,7 @@ connectModal('bir-search-video-open',{
 });
 connectModal('bir-broker-video-open',{
  id:'bir-broker-video',title:'Search Like a Broker: Cabo condos up to $500K',
- mediaRoot:'/videos/search-like-a-broker-cabo-condos-20261205',endingAt:293.470,
+ mediaRoot:'/videos/search-like-a-broker-cabo-condos-20261206',endingAt:291.292,
  links:'<a href="/search-like-a-broker-cabo-condos.html" target="_blank" rel="noopener">Open Search Like a Broker and its transcript in a new tab</a>'
 });
 

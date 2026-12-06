@@ -1,4 +1,4 @@
-/* BIR measurement v3: no names, email addresses, form text or saved properties. */
+/* BIR measurement v4: no names, email addresses, form text or saved properties. */
 (() => {
   const domains = ['bircabo.com','caborealestatepros.com','cabo-homes.com','cabo-condos.com','cabo-land.com'];
   const own = host => domains.includes(host.replace(/^www\./,''));
@@ -32,7 +32,89 @@
   const tag=window.gtag;
   tag('set','linker',{domains,decorate_forms:false});tag('js',new Date());
   tag('config',id,{send_page_view:false,page_location:clean(location.href),page_referrer:clean(document.referrer),allow_google_signals:false,allow_ad_personalization_signals:false,...campaign,...(debug?{debug_mode:true}:{})});
-  const emit=(name,details={})=>{if(blocked())return;tag('event',name,{send_to:id,site_host:location.hostname,page_location:clean(location.href),page_referrer:clean(document.referrer),...details,...(debug?{debug_mode:true}:{})});};
+  // Same-tab, recent viewing context is a sequence signal, not proof a video caused an inquiry.
+  const videoKey='bir_broker_video_context_v1', videoTTL=30*60*1000;
+  const videoId='search_like_a_broker', videoTitle='Search Like a Broker: Cabo Condos';
+  const videoUrl='https://www.bircabo.com/search-like-a-broker-cabo-condos.html';
+  const contextEvents=new Set(['mls_search_visit','mls_search_click','mls_results_view','mls_filter_change','property_filter_change','property_detail_view','contact_click','lead_form_start','generate_lead','lead_form_error']);
+  let recentVideo=null;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(videoKey)||'null');
+    if(saved&&saved.video_id===videoId&&['mls_modal','watch_page'].includes(saved.video_placement)&&['started','watching','completed'].includes(saved.video_stage)&&Number.isFinite(saved.at)&&Date.now()-saved.at>=0&&Date.now()-saved.at<videoTTL&&Number.isFinite(saved.video_watched_percent)&&saved.video_watched_percent>=0&&saved.video_watched_percent<=100) {
+      recentVideo={video_id:videoId,video_placement:saved.video_placement,video_stage:saved.video_stage,video_watched_percent:saved.video_watched_percent,at:saved.at};
+    }
+  } catch {}
+  const viewingContext=()=>{
+    if(!recentVideo||Date.now()-recentVideo.at<0||Date.now()-recentVideo.at>=videoTTL)return {};
+    return {video_id:videoId,video_placement:recentVideo.video_placement,video_stage:recentVideo.video_stage,video_watched_percent:recentVideo.video_watched_percent,video_context:'recent_same_tab'};
+  };
+  const emit=(name,details={})=>{if(blocked())return;tag('event',name,{send_to:id,site_host:location.hostname,page_location:clean(location.href),page_referrer:clean(document.referrer),...(contextEvents.has(name)?viewingContext():{}),...details,...(debug?{debug_mode:true}:{})});};
+
+  // Native HTML5 video events: count unique content actually played, never the seek position.
+  const videoStates=new WeakMap(), knownVideos=new Set();
+  const brokerVideo=el=>el?.tagName==='VIDEO'&&(el.id==='bir-broker-guide-video'||!!el.closest?.('#bir-broker-video-dialog'));
+  const stateFor=video=>{
+    let state=videoStates.get(video);
+    if(!state){state={started:false,running:false,complete:false,intervals:[],watched:0,milestones:new Set(),lastTime:video.currentTime,lastWall:performance.now(),lastSaved:0,lastViewedAt:0,placement:video.id==='bir-broker-guide-video'?'watch_page':'mls_modal'};videoStates.set(video,state);knownVideos.add(video);}
+    return state;
+  };
+  const anchor=(video,state)=>{state.lastTime=video.currentTime;state.lastWall=performance.now();};
+  const percent=(video,state)=>Number.isFinite(video.duration)&&video.duration>0?Math.min(100,100*state.watched/video.duration):0;
+  const videoDetails=(video,state)=>({video_id:videoId,video_title:videoTitle,video_url:videoUrl,video_provider:'html5',video_placement:state.placement,video_duration:Number.isFinite(video.duration)?Math.round(video.duration):0,video_current_time:Math.round(video.currentTime||0),video_watched_seconds:Math.floor(state.watched),video_watched_percent:Math.floor(percent(video,state))});
+  const remember=(video,state,force=false)=>{
+    if(blocked()||!state.started)return;
+    recentVideo={video_id:videoId,video_placement:state.placement,video_stage:state.complete?'completed':state.watched>0?'watching':'started',video_watched_percent:Math.floor(percent(video,state)),at:state.lastViewedAt};
+    if(force||Date.now()-state.lastSaved>=10000){try{sessionStorage.setItem(videoKey,JSON.stringify(recentVideo));state.lastSaved=Date.now();}catch{}}
+  };
+  const addInterval=(state,start,end)=>{
+    const merged=[];let placed=false;
+    for(const interval of state.intervals){
+      if(interval[1]<start){merged.push(interval);continue;}
+      if(end<interval[0]){if(!placed){merged.push([start,end]);placed=true;}merged.push(interval);continue;}
+      start=Math.min(start,interval[0]);end=Math.max(end,interval[1]);
+    }
+    if(!placed)merged.push([start,end]);
+    // Bound unusual seek-heavy sessions; discarding excess fragments can only undercount.
+    state.intervals=merged.slice(0,1000);state.watched=state.intervals.reduce((total,range)=>total+range[1]-range[0],0);
+  };
+  const sample=(video,state)=>{
+    const current=video.currentTime,elapsed=(performance.now()-state.lastWall)/1000,delta=current-state.lastTime;
+    if(!blocked()&&state.running&&!video.seeking&&!document.hidden&&Number.isFinite(video.duration)&&video.duration>0&&delta>0&&elapsed>0&&elapsed<=5&&delta<=elapsed*Math.max(0,video.playbackRate||1)+0.35){
+      addInterval(state,Math.max(0,state.lastTime),Math.min(video.duration,current));state.lastViewedAt=Date.now();remember(video,state);
+      for(const milestone of [25,50,75,90])if(percent(video,state)>=milestone&&!state.milestones.has(milestone)){state.milestones.add(milestone);remember(video,state,true);emit('video_progress',{...videoDetails(video,state),video_percent:milestone});}
+    }
+    anchor(video,state);
+  };
+  for(const type of ['playing','timeupdate','pause','ended','seeking','seeked','ratechange'])document.addEventListener(type,event=>{
+    const video=event.target;if(blocked()||!brokerVideo(video))return;
+    const state=stateFor(video);
+    if(type==='playing'){
+      if(!state.running){const first=!state.started;state.started=true;state.running=true;state.lastViewedAt=Date.now();anchor(video,state);remember(video,state,true);emit(first?'video_start':'video_resume',videoDetails(video,state));}
+    } else if(type==='timeupdate')sample(video,state);
+    else if(type==='pause'||type==='ended'){
+      sample(video,state);state.running=false;
+      if(type==='ended'&&state.started&&!state.complete&&percent(video,state)>=95){state.complete=true;remember(video,state,true);emit('video_complete',{...videoDetails(video,state),video_percent:100});}
+      else remember(video,state,true);
+    } else anchor(video,state);
+  },true);
+  document.addEventListener('visibilitychange',()=>{for(const video of knownVideos){const state=videoStates.get(video);anchor(video,state);if(document.hidden)remember(video,state,true);}});
+  document.addEventListener('close',event=>{
+    if(blocked()||event.target.id!=='bir-broker-video-dialog')return;
+    const video=event.target.querySelector('video'),state=video&&videoStates.get(video);
+    if(state?.started){sample(video,state);state.running=false;remember(video,state,true);emit('video_search_return',{...videoDetails(video,state),return_method:'modal_close'});}
+  },true);
+  document.addEventListener('click',event=>{
+    if(blocked())return;
+    const opener=event.target.closest?.('#bir-broker-video-open');
+    if(opener)emit('video_button_click',{video_id:videoId,video_title:videoTitle,video_url:videoUrl,video_provider:'html5',video_placement:'mls_modal'});
+    if(location.pathname==='/property-search.html'&&event.target.closest?.('.see-results-primary'))emit('mls_results_view',{entry_type:'see_results'});
+    const link=event.target.closest?.('a[href]');
+    if(location.pathname!=='/search-like-a-broker-cabo-condos.html'||!link)return;
+    const target=new URL(link.href,location.href);
+    if(target.hostname.replace(/^www\./,'')!=='bircabo.com'||target.pathname!=='/property-search.html')return;
+    const video=document.getElementById('bir-broker-guide-video'),state=video&&videoStates.get(video);
+    if(state?.started){sample(video,state);remember(video,state,true);emit('video_search_return',{...videoDetails(video,state),return_method:'watch_page_link'});}
+  },true);
   let lastPath='';
   const page=()=>{if(location.pathname===lastPath)return;lastPath=location.pathname;if(blocked())return;emit('page_view',{page_title:document.title});if(location.pathname==='/property-search.html')emit('mls_search_visit');if(['/casa-oasis.html','/pacifico-heights.html'].includes(location.pathname))emit('property_detail_view');};
   page();
@@ -65,3 +147,4 @@
   });
   const openStates=new WeakMap();new MutationObserver(records=>{for(const record of records){const el=record.target;const property=el.id==='listing-gallery'||el.matches?.('dialog.cd-dialog');if(!property&&el.id!=='inquiry')continue;const open=el.hasAttribute('open');if(open&&!openStates.get(el))emit(property?'property_detail_view':'contact_click',property?{}:{contact_method:'inquiry_dialog'});openStates.set(el,open);}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
 })();
+
