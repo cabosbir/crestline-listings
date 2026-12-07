@@ -29,3 +29,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&header.contains(doc
   }
   if (cascadas.nextElementSibling !== rollingHills) cascadas.after(rollingHills);
 })();
+
+(() => {
+  const dropdown = [...document.querySelectorAll('.bir-header .bir-nav-links .bir-nav-group')]
+    .find(group => group.querySelector('summary')?.textContent.trim().startsWith('Areas & Communities'))
+    ?.querySelector('.bir-nav-dropdown');
+  if (!dropdown) return;
+  const oldPaths = new Set([
+    '/cerritos-beach-real-estate.html',
+    '/el-pescadero-real-estate.html',
+    '/todos-santos-real-estate.html'
+  ]);
+  const oldLinks = [...dropdown.querySelectorAll('a')]
+    .filter(link => oldPaths.has(link.getAttribute('href')));
+  const path = '/cerritos-pescadero-todos-santos-mls-search.html';
+  let regional = dropdown.querySelector('a[href="' + path + '"]');
+  if (!regional) {
+    regional = document.createElement('a');
+    regional.href = path;
+    if (oldLinks.length) oldLinks[0].before(regional);
+    else dropdown.append(regional);
+  }
+  regional.textContent = 'Cerritos, Pescadero & Todos Santos';
+  oldLinks.forEach(link => link.remove());
+})();
