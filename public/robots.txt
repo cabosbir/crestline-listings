@@ -234,6 +234,20 @@ Allow: /es/terrenos-en-venta-el-tezal.html
 Disallow: /
 
 User-agent: Google-Extended
+# Public educational video pages and current BIR-owned media only.
+Allow: /how-to-use-cabo-mls-search.html$
+Allow: /search-like-a-broker-cabo-condos.html$
+Allow: /can-americans-buy-property-in-mexico.html$
+Allow: /buying-property-in-cabo.html$
+Allow: /videos/bir-mls-search-guide-20261204.mp4$
+Allow: /videos/bir-mls-search-guide-20261204.vtt$
+Allow: /videos/bir-mls-search-guide-20261204.jpg$
+Allow: /videos/search-like-a-broker-cabo-condos-20261206.mp4$
+Allow: /videos/search-like-a-broker-cabo-condos-20261206.vtt$
+Allow: /videos/search-like-a-broker-cabo-condos-20261206.jpg$
+Allow: /videos/cabo-property-trust-20261206.mp4$
+Allow: /videos/cabo-property-trust-20261206.vtt$
+Allow: /videos/cabo-property-trust-20261206.jpg$
 Disallow: /
 
 User-agent: anthropic-ai
