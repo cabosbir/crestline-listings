@@ -1,5 +1,5 @@
 import {snapshotResponseTime} from './bir-inventory-time.mjs';
-import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, convertSizeUnits,searchEntryFilters,HOMES_CONDOS_LAND,regionalRows,requestedPage,regionalFilterLink} from './bir-pacific-search.mjs';
+import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, convertSizeUnits,searchEntryFilters,regionalRows,requestedPage,regionalFilterLink} from './bir-pacific-search.mjs';
 import {loadInventory,loadGroupedInventory} from './bir-pilot-inventory.mjs';
 import {mountPrimaryView} from './bir-primary-view.mjs';
 const $ = id => document.getElementById(id);
@@ -419,7 +419,7 @@ try{
  rows=rows.filter(p=>p.StandardStatus==='Active'&&p.InternetEntireListingDisplayYN!==false&&p.PropertyType!=='Reservations Only');
  controls.forEach(el=>el.disabled=false);
  const region=regionalRows(rows);
- options('construction',[...new Set(region.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),filters.construction);options('PropertyType',[...new Set([...region.map(p=>p.PropertyType).filter(Boolean),HOMES_CONDOS_LAND])].sort(),initialType);primaryView.setOptions([...new Set(region.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();primaryView.sync();
+ options('construction',[...new Set(region.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),filters.construction);options('PropertyType',[...new Set(region.map(p=>p.PropertyType).filter(Boolean))].sort(),initialType);primaryView.setOptions([...new Set(region.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();primaryView.sync();
  $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${region.length.toLocaleString()} regional public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
  $('timestamp').dataset.loadingMethod=loadingMethod;
  if(age>=300000)$('timestamp').textContent+=' The latest inventory update is delayed. You can keep searching these last verified listings. Prices and availability may have changed. Reload for an update.';
