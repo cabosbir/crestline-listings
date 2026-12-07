@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "rewrites": [
     {
+      "source": "/cerritos-pescadero-todos-santos-mls-search.html",
+      "destination": "/api/pacific-mls-page"
+    },
+    {
       "source": "/todos-santos-real-estate.html",
       "destination": "/api/todos-santos-guide"
     },
@@ -520,6 +524,10 @@
     },
     "api/**/*.js": {
       "maxDuration": 30
+    },
+    "api/pacific-mls-page.js": {
+      "maxDuration": 30,
+      "includeFiles": "templates/pacific-mls-search.html"
     }
   },
   "headers": [

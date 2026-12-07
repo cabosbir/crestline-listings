@@ -27,6 +27,8 @@ Disallow: /*?page=*
 # Allow important parameter pages
 Allow: /properties?*
 Allow: /idx-search?*
+# Public regional inventory pagination.
+Allow: /cerritos-pescadero-todos-santos-mls-search.html?page=*
 
 # Disallow form submission endpoints
 Disallow: /submit-form
@@ -95,6 +97,7 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+Allow: /cerritos-pescadero-todos-santos-mls-search.html
 # Public Mexican bank trust video and its supporting media.
 Allow: /can-americans-buy-property-in-mexico.html
 Allow: /videos/cabo-property-trust-20261206.mp4
