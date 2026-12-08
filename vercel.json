@@ -2,6 +2,10 @@
   "buildCommand": "npm run build",
   "rewrites": [
     {
+      "source": "/el-tezal-mls-search.html",
+      "destination": "/api/el-tezal-mls-page"
+    },
+    {
       "source": "/cerritos-pescadero-todos-santos-mls-search.html",
       "destination": "/api/pacific-mls-page"
     },
@@ -495,6 +499,10 @@
     }
   ],
   "functions": {
+    "api/el-tezal-mls-page.js": {
+      "maxDuration": 30,
+      "includeFiles": "templates/el-tezal-mls-search.html"
+    },
     "api/pacific-mls-page.js": {
       "maxDuration": 30,
       "includeFiles": "templates/pacific-mls-search.html"
