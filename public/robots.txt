@@ -29,6 +29,7 @@ Allow: /properties?*
 Allow: /idx-search?*
 # Public regional inventory pagination.
 Allow: /cerritos-pescadero-todos-santos-mls-search.html?page=*
+Allow: /el-tezal-mls-search.html?page=*
 
 # Disallow form submission endpoints
 Disallow: /submit-form
