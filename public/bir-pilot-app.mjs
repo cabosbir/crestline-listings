@@ -28,6 +28,8 @@ const initialType=initialFilters.PropertyType;
 const typeLabel=document.querySelector('label[for="PropertyType"]');typeLabel.textContent='TYPE';
 $('filters').prepend(typeLabel,$('PropertyType'));
 let filters={...initialFilters},rows=[],matches=[],shown=24,map,layer;
+const legacyTypeNote=document.createElement('p');legacyTypeNote.id='legacy-type-scope';legacyTypeNote.className='hint';legacyTypeNote.hidden=true;$('PropertyType').after(legacyTypeNote);
+$('PropertyType').setAttribute('aria-describedby',[$('PropertyType').getAttribute('aria-describedby'),'legacy-type-scope'].filter(Boolean).join(' '));
 const legacyZoneNote=document.createElement('p');legacyZoneNote.id='legacy-zone-scope';legacyZoneNote.className='hint';legacyZoneNote.hidden=true;$('City').after(legacyZoneNote);
 $('City').setAttribute('aria-describedby',[$('City').getAttribute('aria-describedby'),'legacy-zone-scope'].filter(Boolean).join(' '));
 const primaryView=mountPrimaryView($('view'));
@@ -311,6 +313,13 @@ function updateInquiry(){if(!selectedProperty)return;const p=selectedProperty;co
 question.oninput=updateInquiry;
 const money=n=>n == null ? 'Price on request' : new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function options(id,values,value){const select=$(id);select.replaceChildren(new Option('Any',''),...values.map(v=>new Option(v,v)));select.value=value;}
+function syncPropertyTypes(){
+ const combined=filters.PropertyType===HOMES_CONDOS_LAND;
+ options('PropertyType',[...new Set(rows.map(p=>p.PropertyType).filter(value=>value&&value!==HOMES_CONDOS_LAND))].sort(),filters.PropertyType);
+ if(combined){const prompt=new Option('Choose one property type','__legacy_types__');prompt.disabled=true;$('PropertyType').prepend(prompt);$('PropertyType').value=prompt.value;}
+ legacyTypeNote.hidden=!combined;
+ legacyTypeNote.textContent=combined?'This search includes houses, condos and land. Choose one property type, or Any to search all types.':'';
+}
 function syncLocations(){
  const combinedCities=legacyZoneCities(filters.City);
  for(const [index,key] of locationFields.entries()){
@@ -395,10 +404,11 @@ $('filters').addEventListener('input',e=>{
  if(locationFields.includes(key)){filters=changeLocation(filters,key,e.target.value);syncLocations();$('message').textContent='Location choices below this level cleared. Other filters kept.';}
  else if(key==='areaUnit'){filters=convertSizeUnits(filters,e.target.value);for(const name of ['minLot','maxLot','minTotal','maxTotal','minAC','maxAC'])$(name).value=filters[name];$('message').textContent='All size limits converted to the selected units.';}
  else{filters={...filters,[key]:key==='financing'?e.target.checked:e.target.value};if(filters._areaBounds)delete filters._areaBounds[key];$('message').textContent='';}
+ if(key==='PropertyType')syncPropertyTypes();
  shown=24;render();if(locationFields.includes(key))fitLocationMap();
 });
 $('clear-location').onclick=()=>{filters={...filters,...Object.fromEntries(locationFields.map(k=>[k,'']))};syncLocations();shown=24;render();fitLocationMap();$('message').textContent='Location cleared. Price, bedrooms and other filters kept.';};
-$('filters').addEventListener('reset',e=>{e.preventDefault();filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared.';});
+$('filters').addEventListener('reset',e=>{e.preventDefault();filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}primaryView.sync();primaryView.close();syncPropertyTypes();syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared.';});
 $('sort').onchange=()=>{shown=24;render();};$('more').onclick=()=>{shown+=24;renderCards();$('cards').scrollIntoView({block:'start'});};$('close').onclick=()=>$('inquiry').close();
 const alternateSearch=document.createElement('p');alternateSearch.hidden=true;
 const alternateLink=document.createElement('a');alternateLink.href='/idx-search';alternateLink.textContent='Open standard FLEX search';alternateLink.className='action';
@@ -430,7 +440,7 @@ try{
  if(!Array.isArray(rows))throw new Error('Invalid listing data');
  rows=rows.filter(p=>p.StandardStatus==='Active'&&p.InternetEntireListingDisplayYN!==false&&p.PropertyType!=='Reservations Only');
  controls.forEach(el=>el.disabled=false);
- options('construction',[...new Set(rows.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),'');options('PropertyType',[...new Set([...rows.map(p=>p.PropertyType).filter(Boolean),HOMES_CONDOS_LAND])].sort(),initialType);primaryView.setOptions([...new Set(rows.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();
+ options('construction',[...new Set(rows.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),'');syncPropertyTypes();primaryView.setOptions([...new Set(rows.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();
  $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${rows.length.toLocaleString()} public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
  $('timestamp').dataset.loadingMethod=loadingMethod;
  if(age>=300000)$('timestamp').textContent+=' The latest inventory update is delayed. You can keep searching these last verified listings. Prices and availability may have changed. Reload for an update.';
@@ -473,7 +483,7 @@ import('./bir-account-ui.mjs').then(async({mountAccount})=>{
  accountUI=await mountAccount(target,{
   ready:()=>ready, getFilters:()=>structuredClone(filters),
   setFavorites:(list,cloud)=>{accountMode=cloud;savedProperties=Array.isArray(list)?list:[];refreshSaveButtons();if(savedDialog.open)renderSaved();savedNote.querySelector('small').textContent=cloud?'Account favorites sync across your devices. Your browser-only favorites are kept separately.':'No signup required. Favorites stay saved in this browser; clearing browser data removes them.';},
-  applyFilters:next=>{filters={...defaults(),...next};for(const [k,v]of Object.entries(filters)){const input=$(k);if(!input)continue;if(k==='financing')input.checked=v;else if(!locationFields.includes(k))input.value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();}
+  applyFilters:next=>{filters={...defaults(),...next};for(const [k,v]of Object.entries(filters)){const input=$(k);if(!input)continue;if(k==='financing')input.checked=v;else if(!locationFields.includes(k))input.value=v;}primaryView.sync();primaryView.close();syncPropertyTypes();syncLocations();shown=24;render();fitLocationMap();}
  });
 }).catch(()=>{});
 // Compact phone search: clear routes to filters, listings and optional overview map.
