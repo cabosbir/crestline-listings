@@ -238,7 +238,8 @@ Allow: /es/terrenos-en-venta-el-tezal.html
 Disallow: /
 
 User-agent: Google-Extended
-# Public educational video pages and current BIR-owned media only.
+# Main MLS page, public educational pages and current BIR-owned media only.
+Allow: /property-search.html$
 Allow: /how-to-use-cabo-mls-search.html$
 Allow: /search-like-a-broker-cabo-condos.html$
 Allow: /can-americans-buy-property-in-mexico.html$
