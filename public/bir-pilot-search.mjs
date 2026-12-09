@@ -4,6 +4,11 @@ export const ALL_CABO_LOCATIONS='All Cabo locations';
 export const CABO_CORRIDORS='Tourist Corridor';
 export const HOMES_CONDOS_LAND='Homes, condos & land';
 const caboCities=['Cabo San Lucas','San Jose del Cabo','Cabo Corridor','San Jose Corridor'];
+// Older links and saved searches may still select more than one MLS zone.
+export function legacyZoneCities(value) {
+  if(value===ALL_CABO_LOCATIONS)return [...caboCities];
+  return value===CABO_CORRIDORS?['Cabo Corridor','San Jose Corridor']:[];
+}
 function matchesLocation(row,filters,key){
   if(!filters[key])return true;
   if(key==='City'&&filters[key]===ALL_CABO_LOCATIONS)return caboCities.includes(row.City);
@@ -32,8 +37,7 @@ export function changeLocation(filters, field, value) {
 export function locationOptions(rows, filters, field) {
   const parents = locationFields.slice(0, locationFields.indexOf(field));
   const eligible=rows.filter(p=>parents.every(k=>matchesLocation(p,filters,k)));
-  const values=[...new Set(eligible.map(p=>p[field]).filter(Boolean))];
-  if(field==='City')for(const group of [ALL_CABO_LOCATIONS,CABO_CORRIDORS])if(eligible.some(p=>matchesLocation(p,{City:group},field)))values.push(group);
+  const values=[...new Set(eligible.map(p=>p[field]).filter(value=>value&&(field!=='City'||!legacyZoneCities(value).length)))];
   if(field==='Address_co_Community2'&&eligible.some(p=>matchesLocation(p,{Address_co_Community2:TODOS_SANTOS_COMMUNITIES},field)))values.push(TODOS_SANTOS_COMMUNITIES);
   return values.sort();
 }
@@ -86,4 +90,11 @@ export function filterListings(rows, f) {
 export function coordinates(p) {
   return typeof p.Latitude === 'number' && typeof p.Longitude === 'number' && Math.abs(p.Latitude) <= 90 && Math.abs(p.Longitude) <= 180 && !(p.Latitude === 0 && p.Longitude === 0);
 }
+// Frame the Baja search without letting an obviously distant supplied pin zoom
+// out to the world. This broad envelope affects only automatic framing: all
+// matching listings and valid supplied marker coordinates remain unchanged.
+export function mapFitPoints(rows) {
+  return rows.filter(p=>coordinates(p)&&p.Latitude>=20&&p.Latitude<=33&&p.Longitude>=-118&&p.Longitude<=-107).map(p=>[p.Latitude,p.Longitude]);
+}
+
 

@@ -1,5 +1,5 @@
 import {snapshotResponseTime} from './bir-inventory-time.mjs';
-import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, convertSizeUnits,searchEntryFilters,HOMES_CONDOS_LAND} from './bir-pilot-search.mjs';
+import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, mapFitPoints, legacyZoneCities, convertSizeUnits,searchEntryFilters,HOMES_CONDOS_LAND} from './bir-pilot-search.mjs';
 import {loadInventory,loadGroupedInventory} from './bir-pilot-inventory.mjs';
 import {mountPrimaryView} from './bir-primary-view.mjs';
 const $ = id => document.getElementById(id);
@@ -28,6 +28,8 @@ const initialType=initialFilters.PropertyType;
 const typeLabel=document.querySelector('label[for="PropertyType"]');typeLabel.textContent='TYPE';
 $('filters').prepend(typeLabel,$('PropertyType'));
 let filters={...initialFilters},rows=[],matches=[],shown=24,map,layer;
+const legacyZoneNote=document.createElement('p');legacyZoneNote.id='legacy-zone-scope';legacyZoneNote.className='hint';legacyZoneNote.hidden=true;$('City').after(legacyZoneNote);
+$('City').setAttribute('aria-describedby',[$('City').getAttribute('aria-describedby'),'legacy-zone-scope'].filter(Boolean).join(' '));
 const primaryView=mountPrimaryView($('view'));
 $('SubdivisionName').nextElementSibling.after(document.querySelector('label[for="primary-view-toggle"]'),$('view').parentElement);
 const bathsLabel=document.createElement('label');
@@ -310,10 +312,14 @@ question.oninput=updateInquiry;
 const money=n=>n == null ? 'Price on request' : new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 function options(id,values,value){const select=$(id);select.replaceChildren(new Option('Any',''),...values.map(v=>new Option(v,v)));select.value=value;}
 function syncLocations(){
+ const combinedCities=legacyZoneCities(filters.City);
  for(const [index,key] of locationFields.entries()){
   options(key,locationOptions(rows,filters,key),filters[key]);
   $(key).disabled=false;
+  if(key==='City'&&combinedCities.length){const prompt=new Option('Choose one MLS zone','__legacy_combined__');prompt.disabled=true;$(key).prepend(prompt);$(key).value=prompt.value;}
  }
+ legacyZoneNote.hidden=!combinedCities.length;
+ legacyZoneNote.textContent=combinedCities.length?`This search includes ${combinedCities.join(', ')}. Choose one Zone, or Any to search all locations.`:'';
  document.querySelectorAll('.step').forEach((el,index)=>el.classList.toggle('active',index===0 || filters[locationFields[index-1]]));
 }
 function mapPrice(value){
@@ -322,8 +328,9 @@ function mapPrice(value){
 }
 function fitLocationMap(){
  if(!map)return;
- const points=matches.filter(coordinates).map(p=>[p.Latitude,p.Longitude]);
+ const points=mapFitPoints(matches);
  if(points.length)map.fitBounds(points,{padding:[45,45],maxZoom:16});
+ else if(matches.some(coordinates))map.setView([23.05,-109.75],9);
 }
 function renderMap(){
  if(!map)return;
@@ -344,6 +351,8 @@ function renderMap(){
   });
  }
  $('mapnote').textContent=`${mapped.length.toLocaleString()} of ${matches.length.toLocaleString()} matches have map coordinates. Click a price to explore a property. Groups zoom in; overlapping properties remain individually selectable.`;
+ const outsideCount=mapped.length-mapFitPoints(mapped).length;
+ if(outsideCount)$('mapnote').textContent+=` ${outsideCount} supplied map location${outsideCount===1?' is':'s are'} outside the Baja region and ${outsideCount===1?'was':'were'} not used to frame this view. All matches remain in the results.`;
 }
 
 function inquire(p){selectedProperty=p;question.value='';inquiryStatus.textContent='';sendButton.disabled=false;sendButton.textContent='Send inquiry';$('property-context').textContent=`${p.UnparsedAddress} · MLS ${p.ListingId} · ${money(p.ListPrice)}`;updateInquiry();$('inquiry').showModal();$('contact-name').focus();}
@@ -500,4 +509,5 @@ const filterActionRow=document.createElement('div');filterActionRow.append(filte
 const resultsSummary=document.createElement('div');resultsSummary.className='results-summary';$('count').before(resultsSummary);resultsSummary.append($('count'));
 const summaryResultsButton=document.createElement('button');summaryResultsButton.type='button';summaryResultsButton.className='see-results-primary';summaryResultsButton.textContent='See results';summaryResultsButton.onclick=seeMatchingResults;resultsSummary.append(summaryResultsButton);
 style.textContent+='.results-summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.see-results-primary{background:#12666a!important;color:#fff!important;border:2px solid #12666a!important;font-size:18px!important;font-weight:700;min-height:48px;padding:12px 24px!important}.see-results-primary:hover{background:#0b4b50!important}.filter-results-actions{position:sticky;bottom:0;background:#fff;border-top:2px solid #b8d5cf;padding:12px 0;margin-top:16px;z-index:610}.filter-results-actions>strong{display:block;margin-bottom:8px;font-size:18px;color:#124e52}.filter-results-actions>div{display:flex;gap:10px;align-items:center}.filter-results-actions .see-results-primary{flex:1}.filter-results-actions button[type=reset]{background:#fff;color:#345b58;min-height:44px;padding:8px;border:1px solid #8db7ae}.phone-search-nav button:last-child{font-weight:700}@media(max-width:760px){.layout>aside:not(.filters-open) .filter-results-actions{display:none}.layout>aside.filters-open{padding-bottom:150px!important}.layout>aside.filters-open .filter-results-actions{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -3px 12px #0002}.results-summary{width:100%;align-items:stretch}.results-summary .see-results-primary{width:100%}#filters input,#filters select{scroll-margin-bottom:160px}}';
+
 
