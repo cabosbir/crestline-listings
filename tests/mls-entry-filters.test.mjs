@@ -17,7 +17,8 @@ test('all 16 PROS location/type combinations match the same public inventory in 
   const expected=rows.filter(x=>x.StandardStatus==='Active'&&x.InternetEntireListingDisplayYN!==false&&cities.includes(x.City)&&kinds.includes(x.PropertyType));
   assert.deepEqual(ids(mlsPageRows(data,q,now)),ids(expected),JSON.stringify(q));
   assert.deepEqual(ids(filterListings(rows,f)),ids(expected),JSON.stringify(q));
-  assert.ok(locationOptions(rows,f,'City').includes(f.City));
+  if([ALL_CABO_LOCATIONS,CABO_CORRIDORS].includes(f.City))assert.ok(!locationOptions(rows,f,'City').includes(f.City));
+  else assert.ok(locationOptions(rows,f,'City').includes(f.City));
   assert.deepEqual(locationOptions(rows,f,'MLSAreaMajor'),cities.map(x=>x+' area').sort());
  }
 });
@@ -36,3 +37,4 @@ test('invalid and prototype parameter values do not inject filters or crash; exi
  assert.equal(searchEntryFilters({zone:'corridor'}).City,CABO_CORRIDORS);
  assert.equal(searchEntryFilters({type:'homes-condos-land'}).PropertyType,HOMES_CONDOS_LAND);
 });
+
