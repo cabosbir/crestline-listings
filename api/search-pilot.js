@@ -153,14 +153,14 @@ export async function buildSnapshot(endpoint,key,fetcher=fetch) {
   }
   if(url||total===null||received!==total||rows.size!==total)throw new Error('Incomplete inventory');
   const snapshot={results:[...rows.values()],total,complete:true,fetchedAt:startedAt};
-  if(Buffer.byteLength(JSON.stringify(snapshot))>4000000)throw new Error('Inventory exceeds safe response size');
+  if(Buffer.byteLength(JSON.stringify(snapshot))>4400000)throw new Error('Inventory exceeds safe response size');
   return snapshot;
 }
 export async function storedSnapshot(fetcher=fetch,now=Date.now,timeoutMs=3500) {
   const response=await fetcher('https://inventory.bircabo.com/',{signal:AbortSignal.timeout(timeoutMs),redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error(`Stored inventory unavailable (HTTP ${response.status})`);
   const body=await response.text();
-  if(Buffer.byteLength(body)>4000000)throw new Error('Stored inventory too large');
+  if(Buffer.byteLength(body)>4400000)throw new Error('Stored inventory too large');
   const data=JSON.parse(body),age=now()-Date.parse(data.fetchedAt);
   if(data.complete!==true||!Number.isSafeInteger(data.total)||data.total<0||data.total>20000||!Array.isArray(data.results)||data.results.length!==data.total||!Number.isFinite(age)||age< -60000||age>=3600000)throw new Error('Stored inventory invalid or expired');
   const keys=new Set();
