@@ -126,6 +126,9 @@ export function createInventoryCache(load, now=Date.now) {
     return pending;
   };
 }
+// Keep the producer, stored-copy reader and PROS consumer on the same bounded limit.
+// Snapshot responses use native streaming; this is not the buffered Vercel limit.
+export const INVENTORY_MAX_BYTES=12000000;
 export async function buildSnapshot(endpoint,key,fetcher=fetch) {
   const signal=AbortSignal.timeout(25000), rows=new Map(),seen=new Set();
   let url=buildRequest(endpoint,{mode:'inventory'}),total=null,received=0;
@@ -153,14 +156,14 @@ export async function buildSnapshot(endpoint,key,fetcher=fetch) {
   }
   if(url||total===null||received!==total||rows.size!==total)throw new Error('Incomplete inventory');
   const snapshot={results:[...rows.values()],total,complete:true,fetchedAt:startedAt};
-  if(Buffer.byteLength(JSON.stringify(snapshot))>4400000)throw new Error('Inventory exceeds safe response size');
+  if(Buffer.byteLength(JSON.stringify(snapshot))>INVENTORY_MAX_BYTES)throw new Error('Inventory exceeds safe response size');
   return snapshot;
 }
 export async function storedSnapshot(fetcher=fetch,now=Date.now,timeoutMs=3500) {
   const response=await fetcher('https://inventory.bircabo.com/',{signal:AbortSignal.timeout(timeoutMs),redirect:'error',headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error(`Stored inventory unavailable (HTTP ${response.status})`);
   const body=await response.text();
-  if(Buffer.byteLength(body)>4400000)throw new Error('Stored inventory too large');
+  if(Buffer.byteLength(body)>INVENTORY_MAX_BYTES)throw new Error('Stored inventory too large');
   const data=JSON.parse(body),age=now()-Date.parse(data.fetchedAt);
   if(data.complete!==true||!Number.isSafeInteger(data.total)||data.total<0||data.total>20000||!Array.isArray(data.results)||data.results.length!==data.total||!Number.isFinite(age)||age< -60000||age>=3600000)throw new Error('Stored inventory invalid or expired');
   const keys=new Set();
@@ -207,6 +210,42 @@ export function snapshotCacheHeaders(data,refresh,now=Date.now){
   const fresh=Math.max(0,120-age),stale=300-age-fresh;
   return {'Cache-Control':'public, max-age=0, must-revalidate','Vercel-CDN-Cache-Control':`public, s-maxage=${fresh}, stale-while-revalidate=${stale}`};
 }
+// Serialize the complete validated copy before sending headers. The JSON contract
+// stays unchanged, but native writes avoid the platform's buffered response cap.
+// A client never receives partial inventory marked as a successful JSON response.
+export async function streamSnapshot(res,data) {
+  const body=Buffer.from(JSON.stringify(data));
+  if(body.length>INVENTORY_MAX_BYTES)throw new Error('Inventory exceeds safe response size');
+  if(res.destroyed||res.writableEnded)return false;
+  return new Promise((resolve,reject)=>{
+    let offset=0,settled=false;
+    const cleanup=()=>{
+      res.removeListener('drain',pump);res.removeListener('finish',finished);
+      res.removeListener('close',closed);res.removeListener('error',failed);
+    };
+    const settle=(ok,error)=>{if(settled)return;settled=true;cleanup();if(error)reject(error);else resolve(ok);};
+    const finished=()=>settle(true);
+    const closed=()=>settle(false);
+    const failed=error=>settle(false,error);
+    const pump=()=>{
+      if(settled)return;
+      if(res.destroyed||res.writableEnded)return closed();
+      try{
+        while(offset<body.length){
+          const end=Math.min(offset+65536,body.length),chunk=body.subarray(offset,end);offset=end;
+          const ready=res.write(chunk);if(settled)return;
+          if(!ready){res.once('drain',pump);return;}
+        }
+        res.end();
+      }catch(error){failed(error);}
+    };
+    res.once('finish',finished);res.once('close',closed);res.once('error',failed);
+    try{
+      res.status(200);res.setHeader('Content-Type','application/json; charset=utf-8');
+      res.flushHeaders?.();pump();
+    }catch(error){failed(error);}
+  });
+}
 let snapshotIdentity='',getSnapshot,getVisitorInventory;
 let listingIdentity='',readListings;
 export default async function handler(req,res) {
@@ -242,9 +281,13 @@ export default async function handler(req,res) {
       const {data,source}=refresh?{data:await getSnapshot(),source:'provider'}:await getVisitorInventory();
       for(const [name,value] of Object.entries(snapshotCacheHeaders(data,refresh)))res.setHeader(name,value);
       res.setHeader('X-BIR-Inventory-Source',source);
-      return res.status(200).json(data);
+      return await streamSnapshot(res,data);
     }catch(error){
       console.error('Inventory refresh failed',error?.name,error?.message);
+      // After streaming starts, terminate a broken transfer. Never append a second
+      // JSON document or report a partial transfer as a complete inventory.
+      if(res.headersSent||res.destroyed||res.writableEnded){if(!res.destroyed)res.destroy();return;}
+      res.setHeader('Cache-Control','no-store');res.setHeader('Vercel-CDN-Cache-Control','no-store');
       res.setHeader('Retry-After',String(retrySeconds(error?.retryAfter,30)));
       return res.status(503).json({error:'Property search is temporarily unavailable. Please use the standard FLEX search.',diagnostic:process.env.VERCEL_ENV==='preview'?error?.message:undefined});
     }
@@ -346,3 +389,5 @@ export async function handleInquiry(req,res,send=deliverInquiry){
   try{await send(message);return res.status(200).json({success:true});}
   catch(error){console.error('Preview inquiry failed:',mailErrorCode(error));return res.status(502).json({error:'We could not confirm your inquiry was sent. Please contact Don using the email or call link below.'});}
 }
+
+
