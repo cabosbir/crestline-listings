@@ -1,3 +1,4 @@
+import {matchesAmenities} from './bir-amenities.mjs';
 export const locationFields = ['City', 'MLSAreaMajor', 'Address_co_Community2', 'SubdivisionName'];
 export const TODOS_SANTOS_COMMUNITIES='Todos Santos + Todos Santos North';
 export const ALL_CABO_LOCATIONS='All Cabo locations';
@@ -16,7 +17,7 @@ function matchesLocation(row,filters,key){
   if(key==='Address_co_Community2'&&filters[key]===TODOS_SANTOS_COMMUNITIES)return row.MLSAreaMajor==='Pacific North'&&['Todos Santos','Todos Santos North'].includes(row.Address_co_Community2);
   return row[key]===filters[key];
 }
-export const defaults = () => ({City:'', MLSAreaMajor:'', Address_co_Community2:'', SubdivisionName:'', PropertyType:'', minPrice:'', maxPrice:'', beds:'', baths:'', view:'', financing:false, query:'', construction:'', minLot:'', maxLot:'', areaUnit:'ft2', minTotal:'', maxTotal:'', minAC:'', maxAC:''});
+export const defaults = () => ({City:'', MLSAreaMajor:'', Address_co_Community2:'', SubdivisionName:'', PropertyType:'', minPrice:'', maxPrice:'', beds:'', baths:'', view:'', financing:false, query:'', construction:'', minLot:'', maxLot:'', areaUnit:'ft2', minTotal:'', maxTotal:'', minAC:'', maxAC:'', petFriendly:'', gym:'', tennis:'', pickleball:''});
 // Use the same entry selections for readable HTML and the interactive search.
 export function searchEntryFilters(query={}) {
   const type=typeof query.type==='string'?query.type.toLowerCase():'';
@@ -84,6 +85,7 @@ export function filterListings(rows, f) {
     .filter(p => !f.construction || p.General_sp_Description_co_Construction === f.construction)
     .filter(p => matchesPropertyArea(p,f,'Lot'))
     .filter(p => !f.view || primaryViews.has(p.General_sp_Description_co_Primary_sp_View))
+    .filter(p => matchesAmenities(p,f))
     .filter(p => !f.financing || /^(yes|true)$/i.test(String(p.General_sp_Description_co_Seller_sp_Financing_sp_Offered)))
     .filter(p => !query || mlsNumbers.has(String(p.ListingId || '').trim().toLowerCase()));
 }
@@ -96,5 +98,6 @@ export function coordinates(p) {
 export function mapFitPoints(rows) {
   return rows.filter(p=>coordinates(p)&&p.Latitude>=20&&p.Latitude<=33&&p.Longitude>=-118&&p.Longitude<=-107).map(p=>[p.Latitude,p.Longitude]);
 }
+
 
 

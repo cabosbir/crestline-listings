@@ -1,3 +1,4 @@
+import {amenityLinkHash} from './bir-amenity-ui.mjs';
 import {defaults as baseDefaults, changeLocation as baseChangeLocation, locationOptions as baseLocationOptions, filterListings as baseFilterListings, searchEntryFilters as baseEntryFilters} from './bir-pilot-search.mjs';
 export {locationFields, coordinates, convertSizeUnits, HOMES_CONDOS_LAND} from './bir-pilot-search.mjs';
 
@@ -69,5 +70,6 @@ export function regionalFilterLink(filters){
  for(const key of ['minPrice','maxPrice','beds','baths','minLot','maxLot','minTotal','maxTotal','minAC','maxAC','areaUnit','view','construction'])if(filters[key]!==undefined)query[key]=String(filters[key]);
  if(filters.financing)query.financing='1';
  if(query.areaUnit==='ft2')delete query.areaUnit;
- return regionalPageLink(query);
+ return regionalPageLink(query)+amenityLinkHash(filters);
 }
+

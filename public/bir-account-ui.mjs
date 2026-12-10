@@ -25,7 +25,7 @@ export async function mountAccount(target,hooks={}){
 
  const searchWidget=hooks.getFilters&&document.getElementById('filters')?el('section'):null;
  let searchForm,searchInput,searchGuest,searchHelp,searchFeedback,searchOpen,searchSubmit,searchCancel,searchLabel,searchRename,editingName='',editingSearch=null,searchSaving=false;
- function beginSearchEdit(s){if(!hooks.ready())throw Error('Wait for the full search to load.');hooks.applyFilters(savedSearch(s.name,s.filters).filters);editingSearch=s.id;editingName=s.name;searchInput.value=s.name;searchInput.required=false;searchInput.hidden=searchLabel.hidden=true;searchRename.hidden=false;searchOpen.textContent='Edit saved search';searchForm.hidden=false;searchOpen.setAttribute('aria-expanded','true');searchSubmit.textContent='Save changes';searchCancel.hidden=false;searchHelp.textContent='Editing: '+s.name+'. Adjust filters, then Save changes. Your search name stays the same unless you choose Rename search.';searchFeedback.textContent='Your original search stays unchanged until you save.';searchWidget.scrollIntoView({block:'center',behavior:'smooth'});searchSubmit.focus();}
+ async function beginSearchEdit(s){if(!hooks.ready())throw Error('Wait for the full search to load.');await hooks.applyFilters(savedSearch(s.name,s.filters).filters);editingSearch=s.id;editingName=s.name;searchInput.value=s.name;searchInput.required=false;searchInput.hidden=searchLabel.hidden=true;searchRename.hidden=false;searchOpen.textContent='Edit saved search';searchForm.hidden=false;searchOpen.setAttribute('aria-expanded','true');searchSubmit.textContent='Save changes';searchCancel.hidden=false;searchHelp.textContent='Editing: '+s.name+'. Adjust filters, then Save changes. Your search name stays the same unless you choose Rename search.';searchFeedback.textContent='Your original search stays unchanged until you save.';searchWidget.scrollIntoView({block:'center',behavior:'smooth'});searchSubmit.focus();}
  function finishSearchEdit(){editingSearch=null;editingName='';searchInput.value='';searchInput.required=true;searchInput.hidden=searchLabel.hidden=false;searchRename.hidden=true;searchOpen.textContent='Save this search';if(searchSubmit)searchSubmit.textContent='Save search';if(searchCancel)searchCancel.hidden=true;if(searchLabel)searchLabel.textContent='Name this search';}
  if(searchWidget){
   searchWidget.className='filter-save-search';searchWidget.setAttribute('aria-label','Save this search');
@@ -85,9 +85,9 @@ export async function mountAccount(target,hooks={}){
    }catch{syncProblem='Some favorites are still saved only on this device. We could not add them to your account. Click Retry saving favorites. If your account already has 50 favorites, remove one first.';}
   }
   if(stamp!==version||current!==u.id)return;
-  displayFavorites();draw(u,p);tell(syncProblem||'Signed in as '+u.email+'. Your favorites are saved to your account.');
+  displayFavorites();await draw(u,p);tell(syncProblem||'Signed in as '+u.email+'. Your favorites are saved to your account.');
  }
- function draw(u,p){
+ async function draw(u,p){
   signedIn.replaceChildren();const actions=el('div');actions.className='buyer-actions';if(syncProblem)actions.append(button('Retry saving favorites',()=>action(load)));
   actions.append(button('Refresh saved items',()=>action(load)),button('Sign out',()=>action(async()=>{await api.signOut();current=null;await load();})));
   signedIn.append(actions);
@@ -97,7 +97,7 @@ export async function mountAccount(target,hooks={}){
   }
   const searchBox=el('details');searchBox.id='saved-searches';searchBox.open=true;searchBox.append(el('summary',`Saved searches (${searches.length})`));
   if(searchWidget)searchBox.append(button('Save this search',()=>{searchOpen.click();searchWidget.scrollIntoView({block:'center',behavior:'smooth'});}));
-  const list=el('ul');for(const s of searches){const li=el('li');if(hooks.applyFilters)li.append(button(s.name,()=>action(async()=>{if(!hooks.ready())throw Error('Wait for the full search to load.');beginSearchEdit(s);tell('Showing '+s.name);})));
+  const list=el('ul');for(const s of searches){const li=el('li');if(hooks.applyFilters)li.append(button(s.name,()=>action(async()=>{if(!hooks.ready())throw Error('Wait for the full search to load.');await beginSearchEdit(s);tell('Showing '+s.name);})));
    else{const a=el('a',s.name);a.href='/property-search.html?saved='+encodeURIComponent(s.id);li.append(a);}const editLink=el('a','Edit search');editLink.href='/property-search.html?editSearch='+encodeURIComponent(s.id);editLink.style.cssText='display:inline-block;margin:8px 10px;font-weight:700';if(searchWidget)editLink.onclick=e=>{e.preventDefault();action(async()=>beginSearchEdit(s));};li.append(editLink);li.append(button('Delete search',()=>action(async()=>{await api.removeSearch(s.id);await load();})));list.append(li);}
   searchBox.append(searches.length?list:el('p','No saved searches yet. Choose filters on the property search page, then save your search.'));signedIn.append(searchBox);searchBox.append(el('p','Choose Edit search to adjust area, price or other filters, then Save changes. Your search keeps its name. Renaming is optional.'));if(location.hash==='#saved-searches')requestAnimationFrame(()=>searchBox.scrollIntoView({block:'start'}));
   const pref=el('details');pref.append(el('summary','Email alert preferences'),el('p','Property alerts only. No marketing emails. Choose updates about new listings matching your saved searches, or price and availability changes to properties you have saved as favorites. No relevant changes means no email.'),el('p','Daily alerts start sending at 3 a.m. Cabo time. Weekly alerts summarize relevant changes once a week.'));
@@ -107,10 +107,11 @@ export async function mountAccount(target,hooks={}){
   const save=el('button','Save alert preferences');save.type='submit';
   form.append(label,select,...topics.map(t=>t[2]),el('p','Choose a frequency and at least one topic to receive property alerts. You can change your preferences, turn alerts off, or turn them back on anytime in My Account. Your saved searches and favorites will be kept.'),save);
   form.onsubmit=e=>{e.preventDefault();action(async()=>{await api.setPreferences({frequency:select.value,...Object.fromEntries(topics.map(([n,c])=>[n,c.checked]))});await load();tell('Your email preference is saved.');});};pref.append(form);signedIn.append(pref);
-  const editingRequested=new URLSearchParams(location.search).get('editSearch');if(editingRequested&&searchWidget&&hooks.ready()){const selected=searches.find(s=>s.id===editingRequested);if(selected){beginSearchEdit(selected);history.replaceState(null,'',location.pathname);}else searchFeedback.textContent='That saved search was not found in this account.';}
-  const requested=new URLSearchParams(location.search).get('saved');if(requested&&hooks.applyFilters&&hooks.ready()){const s=searches.find(s=>s.id===requested);if(s){beginSearchEdit(s);history.replaceState(null,'',location.pathname);}}
+  const editingRequested=new URLSearchParams(location.search).get('editSearch');if(editingRequested&&searchWidget&&hooks.ready()){const selected=searches.find(s=>s.id===editingRequested);if(selected){try{await beginSearchEdit(selected);history.replaceState(null,'',location.pathname);}catch(error){searchFeedback.textContent=error.message||'The saved search could not be applied. Your current search is unchanged.';}}else searchFeedback.textContent='That saved search was not found in this account.';}
+  const requested=new URLSearchParams(location.search).get('saved');if(requested&&hooks.applyFilters&&hooks.ready()){const s=searches.find(s=>s.id===requested);if(s){try{await beginSearchEdit(s);history.replaceState(null,'',location.pathname);}catch(error){searchFeedback.textContent=error.message||'The saved search could not be applied. Your current search is unchanged.';}}}
  }
  try{({client,api}=await connectAccount());await load();client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN')setTimeout(()=>load().catch(()=>tell('Account connection interrupted. Refresh to try again.')),0);});}
  catch{tell('Account connection is unavailable. Your browser favorites are still available.');hooks.setFavorites?.(localFavorites(),false);}
  return {active:()=>!!current,removeAllFavorites, async toggle(p){await action(async()=>{const identity=current;if(!identity)throw Error('Please sign in again.');const key=String(p.ListingKey);if(cloud.some(f=>f.listing_key===key))await api.removeFavorite(key);else await api.importFavorites([{key,mls:String(p.ListingId||'')}]);if(current!==identity)return;await load();tell('Your account favorites are saved across devices.');});}};
 }
+
