@@ -1,0 +1,9 @@
+/* Used only by standalone video pages; MLS dialogs keep their existing controls. */
+.bir-video-return-nav{margin:0 0 14px}
+.bir-video-return-nav .bir-video-back{display:inline-flex;align-items:center;min-height:46px;text-decoration:none;max-width:none}
+.bir-video-center-play{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:104px;height:104px;padding:0;border:3px solid #fff;border-radius:50%;background:#12666af2;color:#fff;box-shadow:0 3px 18px #0006;cursor:pointer}
+.bir-video-center-play:hover{background:#0b5054}
+.bir-video-center-play:focus-visible{outline:4px solid #f3c87d;outline-offset:5px}
+.bir-video-center-play[hidden]{display:none}
+.bir-video-center-play svg{width:44px;height:50px;margin-left:8px;fill:currentColor;pointer-events:none}
+@media(max-width:600px){.bir-video-center-play{width:82px;height:82px}.bir-video-center-play svg{width:35px;height:40px;margin-left:6px}}
