@@ -6,9 +6,13 @@ import {createListingReadCache} from '../lib/listing-read-cache.mjs';
 export const fields = ['ListingKey','ListingId','UnparsedAddress','City','MLSAreaMajor','Address_co_Community2','SubdivisionName','PropertyType','StandardStatus','ListPrice','BedroomsTotal','BathroomsTotalDecimal','BathroomsFull','Latitude','Longitude','General_sp_Description_co_AC_sp_SqFt','General_sp_Description_co_Primary_sp_View','General_sp_Description_co_Seller_sp_Financing_sp_Offered','ListOfficeName','PublicRemarks','InternetAddressDisplayYN','InternetEntireListingDisplayYN','ModificationTimestamp','General_sp_Description_co_Construction','General_sp_Description_co_Lot_sp_M2','General_sp_Description_co_Total_sp_M2','General_sp_Description_co_AC_sp_M2'];
 const sign = (value, key) => createHmac('sha256', key).update(value).digest('base64url');
 const communityFields=['Address_co_Community2','General_sp_Description_co_Community3','Location_sp_Taxes_sp_Legal_co_Community4'];
+// Scheduled refresh verification only: independently enumerate public identities
+// without fetching a second copy of property details or media.
+export const inventoryKeyFields=['ListingKey','StandardStatus','InternetEntireListingDisplayYN','PropertyType'];
 export function buildRequest(endpoint, query) {
-  const url=new URL(endpoint), light=query.mode==='inventory';
+  const url=new URL(endpoint), inventoryKeys=query.mode==='inventory-keys', light=query.mode==='inventory'||inventoryKeys;
   const gallery=query.mode==='gallery';
+  if(inventoryKeys&&(query.group!==undefined||query.keys!==undefined))throw new Error('Inventory verification requires all public listings');
   if(gallery&&(typeof query.keys!=='string'||!/^\d{1,40}$/.test(query.keys)))throw new Error('Gallery requires one listing');
   let filter="StandardStatus eq 'Active' and InternetEntireListingDisplayYN ne false and PropertyType ne 'Reservations Only'";
   if(query.group!==undefined){
@@ -24,7 +28,7 @@ export function buildRequest(endpoint, query) {
     filter+=` and (${keys.map(k=>`ListingKey eq '${k}'`).join(' or ')})`;
   }
   url.searchParams.set('$filter',filter);
-  if(!gallery)url.searchParams.set('$select',[...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1)].join(','));
+  if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1)].join(','));
   if(!light)url.searchParams.set('$expand',gallery?'Media':'Media($top=1)');
   url.searchParams.set('$top',light?'1000':gallery?'1':'24');
   url.searchParams.set('$count','true');
@@ -108,6 +112,10 @@ export function publicListing(row,fullPhotos=false,includeReservations=false) {
   result.Media=(fullPhotos?photos:photos.slice(0,1)).map(m=>({MediaURL:m.MediaURL,caption:typeof m.ShortDescription==='string'?m.ShortDescription:''}));
   if(fullPhotos)result.PropertyDetails=propertyDetails(row);
   return result;
+}
+export function publicInventoryKey(row) {
+  const clean=publicListing(row);
+  return clean?Object.fromEntries(inventoryKeyFields.filter(k=>Object.hasOwn(clean,k)).map(k=>[k,clean[k]])):null;
 }
 // Carry provider throttling through the refresh worker without exposing response bodies.
 export function retrySeconds(value, fallback=30, now=Date.now()) {
@@ -314,7 +322,7 @@ export default async function handler(req,res) {
       next=encodeCursor(nextURL.toString(),key);
     }
     const total=Number(data['@odata.count']);
-    return {results:data.value.map(row=>publicListing(row,req.query.mode==='gallery')).filter(Boolean),received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
+    return {results:data.value.map(row=>req.query.mode==='inventory-keys'?publicInventoryKey(row):publicListing(row,req.query.mode==='gallery')).filter(Boolean),received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
   };
   try {
     let data;
@@ -322,7 +330,7 @@ export default async function handler(req,res) {
     // keyed details. The provider URL separates their response shapes, while
     // one reader shares the queue and cooldown across all three read types.
     // Bulk inventory and signed continuation pages keep their existing flow.
-    if(!req.query.cursor && req.query.mode!=='inventory'){
+    if(!req.query.cursor && req.query.mode!=='inventory' && req.query.mode!=='inventory-keys'){
       const identity=sign(endpoint.toString(),key);
       if(identity!==listingIdentity){
         listingIdentity=identity;
@@ -332,7 +340,7 @@ export default async function handler(req,res) {
       data=result.data;
       res.setHeader('X-BIR-Listing-Source',result.source);
     } else data=await loadPage();
-    if(!req.query.cursor&&req.query.mode!=='inventory'){
+    if(!req.query.cursor&&req.query.mode!=='inventory'&&req.query.mode!=='inventory-keys'){
       const remaining=Math.max(0,60-Math.ceil((Date.now()-Date.parse(data.fetchedAt))/1000));
       if(remaining>0){
         const fresh=Math.min(30,remaining);

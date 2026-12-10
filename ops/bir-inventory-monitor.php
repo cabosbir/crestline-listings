@@ -116,6 +116,9 @@ function birMonitorEvaluate(array $input, array $state, int $now, array $config)
     }
     $status = isset($input['status']) && is_string($input['status']) ? birMonitorJson($input['status']) : null;
     $statusBad = $status === null || !array_key_exists('ok', $status) || !is_bool($status['ok']);
+    // A fresh stored copy can survive a later failed refresh. Do not call that
+    // recovery until the worker itself has completed a successful attempt.
+    $workerHealthy = !$statusBad && $status['ok'] === true;
     // The existing worker writes status directly. Tolerate one read during its replacement.
     $next['streaks']['status'] = $statusBad ? min(1000, (int) ($state['streaks']['status'] ?? 0) + 1) : 0;
     if ($next['streaks']['status'] >= 2) $issues['worker_status_missing'] = 'The refresh worker status could not be read in two consecutive monitor runs.';
@@ -147,10 +150,10 @@ function birMonitorEvaluate(array $input, array $state, int $now, array $config)
     $mailBackoff = !empty($state['mailFailed']) && $now - (int) ($state['lastMailAttemptAt'] ?? 0) < $config['mailRetrySeconds'];
     $notice = null;
     if (!$mailBackoff && $codes && (!$notified || array_diff($codes, $notified) || $now - (int) ($state['lastSentAt'] ?? 0) >= $config['repeatSeconds'])) $notice = 'warning';
-    elseif (!$mailBackoff && !$codes && $notified && !array_sum($next['streaks'])) $notice = 'recovery';
+    elseif (!$mailBackoff && !$codes && $notified && !array_sum($next['streaks']) && $workerHealthy) $notice = 'recovery';
     $next['checkedAt'] = gmdate('c', $now);
     $next['currentCodes'] = $codes;
-    return ['healthy' => !$issues && !array_sum($next['streaks']), 'issues' => $issues, 'metrics' => $metrics, 'notice' => $notice, 'state' => $next];
+    return ['healthy' => !$issues && !array_sum($next['streaks']) && $workerHealthy, 'issues' => $issues, 'metrics' => $metrics, 'notice' => $notice, 'state' => $next];
 }
 
 function birMonitorMessage(array $result, int $now): array {
@@ -290,6 +293,19 @@ function birMonitorSelfTest(): int {
     $worker = birMonitorEvaluate($workerInput, $state, $now, $config);
     $assert(isset($worker['issues']['refresh_failures']), 'three refresh failures warn');
     $assert(strpos(birMonitorMessage($worker, $now)['body'], 'SECRET') === false, 'raw errors excluded from email');
+    $workerWarned = birMonitorApplyMail($worker, true, $now);
+    foreach ([1, 2] as $failures) {
+        $workerInput['status'] = json_encode(['ok' => false, 'failures' => $failures]);
+        $stillFailed = birMonitorEvaluate($workerInput, $workerWarned, $now + 1, $config);
+        $assert(!$stillFailed['healthy'] && $stillFailed['notice'] === null, 'failed worker with ' . $failures . ' failures does not report recovery');
+        $assert(!$stillFailed['issues'] && $stillFailed['state']['notifiedCodes'] === ['refresh_failures'], 'subthreshold failure preserves warning threshold and notification history');
+        $quietFailure = birMonitorEvaluate($workerInput, $state, $now + 1, $config);
+        $assert(!$quietFailure['healthy'] && !$quietFailure['issues'] && $quietFailure['notice'] === null, 'subthreshold worker failure stays pending without sending a new warning');
+    }
+    $workerRecovered = birMonitorEvaluate($input, $workerWarned, $now + 2, $config);
+    $assert($workerRecovered['healthy'] && $workerRecovered['notice'] === 'recovery', 'successful worker and healthy delivery allow recovery');
+    $workerClear = birMonitorApplyMail($workerRecovered, true, $now + 2);
+    $assert(birMonitorEvaluate($input, $workerClear, $now + 3, $config)['notice'] === null, 'worker recovery sends only once');
     $sizeConfig = $config; $sizeConfig['warnBytes'] = strlen($body);
     $assert(isset(birMonitorEvaluate($input, $state, $now, $sizeConfig)['issues']['size_growth']), 'size warning inclusive threshold');
     $sizeConfig['maxBytes'] = strlen($body) - 1;
