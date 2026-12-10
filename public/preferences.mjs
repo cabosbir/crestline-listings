@@ -28,6 +28,11 @@ export function savedSearch(name, input) {
   filters.areaUnit = input.areaUnit ?? 'ft2';
   if (!['ft2','m2'].includes(filters.areaUnit)) throw new Error('Invalid size unit.');
   filters.financing = input.financing === true;
+  for (const key of ['petFriendly','gym','tennis','pickleball']) {
+    const value=input[key];
+    if(value!==undefined && value!=='' && value!=='yes')throw new Error('Invalid amenity filter.');
+    if(value==='yes')filters[key]=value;
+  }
   for (const kind of ['Price','Lot','Total','AC']) {
     const lo=filters['min'+kind], hi=filters['max'+kind];
     if (lo !== '' && hi !== '' && Number(lo)>Number(hi)) throw new Error('Minimum exceeds maximum.');
@@ -57,3 +62,4 @@ export function favorites(input) {
   }
   return [...rows.values()];
 }
+

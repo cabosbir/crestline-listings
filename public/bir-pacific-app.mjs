@@ -1,3 +1,5 @@
+import {mergeAmenities} from './bir-amenities.mjs';
+import {mountAmenityFilters,selectedAmenities,amenityEntryFilters} from './bir-amenity-ui.mjs';
 import {snapshotResponseTime} from './bir-inventory-time.mjs';
 import {defaults, locationFields, changeLocation, locationOptions, filterListings, coordinates, convertSizeUnits,searchEntryFilters,regionalRows,requestedPage,regionalFilterLink} from './bir-pacific-search.mjs';
 import {loadInventory,loadGroupedInventory} from './bir-pilot-inventory.mjs';
@@ -31,6 +33,22 @@ const initialType=initialFilters.PropertyType;
 const typeLabel=document.querySelector('label[for="PropertyType"]');typeLabel.textContent='TYPE';
 $('filters').prepend(typeLabel,$('PropertyType'));
 let filters={...initialFilters},rows=[],matches=[],shown=24,map,layer;
+const entryAmenities=amenityEntryFilters(location.hash);
+let pendingEntryAmenities={...entryAmenities};
+const amenityUI=mountAmenityFilters($('construction'),{
+ onReady:catalog=>{
+  rows=mergeAmenities(rows,catalog);
+  const applyingEntry=Object.keys(pendingEntryAmenities).length>0;
+  if(applyingEntry){filters={...filters,...pendingEntryAmenities};pendingEntryAmenities={};for(const key of ['petFriendly','gym','tennis','pickleball'])$(key).value=filters[key]||'';}
+  if(applyingEntry)$('message').textContent='The amenity choices from this link are now applied.';
+  if(ready&&(applyingEntry||selectedAmenities(filters))){shown=24;render();}
+  const regionalLink=document.getElementById('regional-filter-link');if(regionalLink)regionalLink.href=regionalFilterLink(filters);
+ },
+ onError:()=>{
+  if(selectedAmenities(pendingEntryAmenities))$('message').textContent='The amenity choices in this link have not been applied. Results currently use only your other filters. Choose Retry amenity filters to apply them.';
+ }
+});
+
 const primaryView=mountPrimaryView($('view'));
 $('SubdivisionName').nextElementSibling.after(document.querySelector('label[for="primary-view-toggle"]'),$('view').parentElement);
 const bathsLabel=document.createElement('label');
@@ -393,7 +411,7 @@ $('filters').addEventListener('input',e=>{
  shown=24;render();if(locationFields.includes(key))fitLocationMap();
 });
 $('clear-location').onclick=()=>{filters={...filters,...Object.fromEntries(locationFields.map(k=>[k,'']))};syncLocations();shown=24;render();fitLocationMap();$('message').textContent='Location cleared. Price, bedrooms and other filters kept.';};
-$('filters').addEventListener('reset',e=>{e.preventDefault();filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared. All three areas are included.';});
+$('filters').addEventListener('reset',e=>{e.preventDefault();pendingEntryAmenities={};filters=defaults();for(const [k,v] of Object.entries(filters)){if(k==='financing')$(k).checked=false;else $(k).value=v;}primaryView.sync();primaryView.close();syncLocations();shown=24;render();fitLocationMap();$('message').textContent='All filters cleared. All three areas are included.';});
 $('sort').onchange=()=>{shown=24;render();};$('more').onclick=()=>{shown+=24;renderCards();$('cards').scrollIntoView({block:'start'});};$('close').onclick=()=>$('inquiry').close();
 const alternateSearch=document.createElement('p');alternateSearch.hidden=true;
 const alternateLink=document.createElement('a');alternateLink.href='/idx-search';alternateLink.textContent='Open standard FLEX search';alternateLink.className='action';
@@ -417,7 +435,8 @@ try{
  ready=true;clearTimeout(slowNotice);$('message').textContent='';
  if(!Array.isArray(rows))throw new Error('Invalid listing data');
  rows=rows.filter(p=>p.StandardStatus==='Active'&&p.InternetEntireListingDisplayYN!==false&&p.PropertyType!=='Reservations Only');
- controls.forEach(el=>el.disabled=false);
+ if(selectedAmenities(pendingEntryAmenities))$('message').textContent='Loading the amenity choices in this link. Until they load, results use only your other filters.';
+ controls.forEach(el=>el.disabled=false);amenityUI.sync();void amenityUI.load();
  const region=regionalRows(rows);
  options('construction',[...new Set(region.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),filters.construction);options('PropertyType',[...new Set(region.map(p=>p.PropertyType).filter(Boolean))].sort(),initialType);primaryView.setOptions([...new Set(region.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();primaryView.sync();
  $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${region.length.toLocaleString()} regional public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
@@ -482,7 +501,7 @@ clearFiltersButton.setAttribute('form','filters');
 const filterFine=document.querySelector('aside .fine');
 if(filterFine)filterFine.textContent='Results update as you change filters. Choose See results to browse. Reset all filters keeps you in these three areas.';
 const regionNote=document.createElement('p');regionNote.className='fine';regionNote.textContent='Favorites work across all BIR searches. To keep this regional search and its filters, copy its link below. Named account searches open in the main MLS search.';
-const regionLink=document.createElement('a');regionLink.className='action';regionLink.textContent='Open or save this regional search link';regionLink.href=regionalFilterLink(filters);
+const regionLink=document.createElement('a');regionLink.id='regional-filter-link';regionLink.className='action';regionLink.textContent='Open or save this regional search link';regionLink.href=regionalFilterLink(filters);
 const regionCopy=document.createElement('button');regionCopy.type='button';regionCopy.textContent='Copy regional search link';
 regionCopy.onclick=async()=>{const href=new URL(regionalFilterLink(filters),location.origin).href;regionLink.href=href;try{await navigator.clipboard.writeText(href);$('message').textContent='Regional search link copied. It preserves these locations and filters.';}catch{$('message').textContent='Open the regional search link below, then copy the address from your browser.';}};
 $('filters').after(regionNote,regionCopy,regionLink);
@@ -508,4 +527,5 @@ const filterActionRow=document.createElement('div');filterActionRow.append(filte
 const resultsSummary=document.createElement('div');resultsSummary.className='results-summary';$('count').before(resultsSummary);resultsSummary.append($('count'));
 const summaryResultsButton=document.createElement('button');summaryResultsButton.type='button';summaryResultsButton.className='see-results-primary';summaryResultsButton.textContent='See results';summaryResultsButton.onclick=seeMatchingResults;resultsSummary.append(summaryResultsButton);
 style.textContent+='.results-summary{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.see-results-primary{background:#12666a!important;color:#fff!important;border:2px solid #12666a!important;font-size:18px!important;font-weight:700;min-height:48px;padding:12px 24px!important}.see-results-primary:hover{background:#0b4b50!important}.filter-results-actions{position:sticky;bottom:0;background:#fff;border-top:2px solid #b8d5cf;padding:12px 0;margin-top:16px;z-index:610}.filter-results-actions>strong{display:block;margin-bottom:8px;font-size:18px;color:#124e52}.filter-results-actions>div{display:flex;gap:10px;align-items:center}.filter-results-actions .see-results-primary{flex:1}.filter-results-actions button[type=reset]{background:#fff;color:#345b58;min-height:44px;padding:8px;border:1px solid #8db7ae}.phone-search-nav button:last-child{font-weight:700}@media(max-width:760px){.layout>aside:not(.filters-open) .filter-results-actions{display:none}.layout>aside.filters-open{padding-bottom:150px!important}.layout>aside.filters-open .filter-results-actions{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));margin:0;box-shadow:0 -3px 12px #0002}.results-summary{width:100%;align-items:stretch}.results-summary .see-results-primary{width:100%}#filters input,#filters select{scroll-margin-bottom:160px}}';
+
 
