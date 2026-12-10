@@ -1,3 +1,4 @@
+import {mountVideoPlayer} from './bir-video-player.mjs?v=20261210';
 const mediaRoot='/videos/bir-mls-search-guide-20261204';
 const endingAt=149.079;
 
@@ -12,7 +13,7 @@ function connectEnding(video,ending,startsAt=endingAt){
 function connectModal(openerId,lesson){
  const opener=document.getElementById(openerId);
  if(!opener||typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function')return;
- let dialog,video,ending,returnFocus,scrollPosition;
+ let dialog,video,ending,returnFocus,scrollPosition,playerControls;
  const scrollRoot=document.documentElement;
  const aside=document.querySelector('.layout>aside');
  const create=()=>{
@@ -23,16 +24,19 @@ function connectModal(openerId,lesson){
   video.setAttribute('aria-label',lesson.title);video.poster=lesson.mediaRoot+'.jpg';
   const source=document.createElement('source');source.src=lesson.mediaRoot+'.mp4';source.type='video/mp4';video.append(source);
   const track=document.createElement('track');track.kind='captions';track.srclang='en';track.label='English';track.src=lesson.mediaRoot+'.vtt';video.append(track);
-  dialog.querySelectorAll('[data-video-close]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+  const back=dialog.querySelector('.bir-video-modal-bar [data-video-close]');back.textContent='← Back to videos';
+  const primary=dialog.querySelector('.bir-video-ending .bir-video-button');primary.textContent='Start my MLS search →';
+  playerControls=mountVideoPlayer(dialog.querySelector('.bir-video-stage'),{backAction:back,primaryAction:primary});
+  dialog.querySelectorAll('[data-video-close]').forEach(button=>button.addEventListener('click',async()=>{await playerControls?.exit();dialog.close();}));
   dialog.addEventListener('close',()=>{
-   video.pause();
+   video.pause();playerControls?.exit();
    document.body.style.overflow=scrollPosition.overflow;
    scrollRoot.style.scrollBehavior=scrollPosition.scrollBehavior;
    returnFocus?.focus({preventScroll:true});
    window.scrollTo({left:scrollPosition.x,top:scrollPosition.y,behavior:'instant'});
    if(aside)aside.scrollTop=scrollPosition.aside;
   });
-  dialog.addEventListener('cancel',()=>video.pause());
+  dialog.addEventListener('cancel',()=>{video.pause();playerControls?.exit();});
   connectEnding(video,ending,lesson.endingAt);document.body.append(dialog);
  };
  opener.setAttribute('aria-haspopup','dialog');opener.setAttribute('aria-controls',lesson.id+'-dialog');
@@ -65,3 +69,4 @@ if(watchVideo&&watchEnding){
   const time=Number(link.dataset.videoTime);if(Number.isFinite(time)){watchVideo.currentTime=time;watchVideo.play().catch(()=>{});}
  }));
 }
+

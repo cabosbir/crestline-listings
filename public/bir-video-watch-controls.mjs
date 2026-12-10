@@ -1,49 +1,36 @@
-// Keep native video controls, sources, captions and existing ending behavior.
-const stage=document.querySelector('.bir-video-stage');
+import {mountVideoPlayer} from './bir-video-player.mjs?v=20261210';
+
+const stage=document.querySelector('.bir-video-watch-page .bir-video-stage');
 const video=stage?.querySelector('video');
-const ending=stage?.querySelector('.bir-video-ending');
-
-if(video){
- const play=document.createElement('button');
- play.type='button';
- play.className='bir-video-center-play';
- play.setAttribute('aria-label','Play video');
- play.setAttribute('aria-controls',video.id);
- play.innerHTML='<svg viewBox="0 0 40 48" aria-hidden="true" focusable="false"><path d="M2 2L38 24L2 46Z"/></svg>';
- stage.append(play);
- const sync=()=>{play.hidden=!video.paused||video.ended||(ending&&!ending.hidden);};
- play.addEventListener('click',()=>{
-  video.play().then(sync).catch(sync);
-  video.focus({preventScroll:true});
- });
- for(const event of ['play','pause','ended','timeupdate','seeked','emptied','error'])video.addEventListener(event,sync);
- if(ending)new MutationObserver(sync).observe(ending,{attributes:true,attributeFilter:['hidden']});
- sync();
-}
-
-// A guide link explicitly identifies a separate lesson tab even with noreferrer.
-// Never navigate the original guide or an existing MLS search.
 let openedFromVideos=new URLSearchParams(window.location.search).get('from')==='buyer-videos';
+let openedFromMls=false;
 try{
  const source=new URL(document.referrer);
- openedFromVideos ||= source.origin===window.location.origin&&source.pathname==='/buying-property-in-cabo.html';
+ if(source.origin===window.location.origin){
+  openedFromVideos ||= source.pathname==='/buying-property-in-cabo.html';
+  openedFromMls=['/property-search.html','/cerritos-pescadero-todos-santos-mls-search.html','/el-tezal-mls-search.html'].includes(source.pathname);
+ }
 }catch{}
-// Keep the return destination when a viewer follows an existing next-lesson link.
-if(openedFromVideos){
- const lessons=new Set(['/how-to-use-cabo-mls-search.html','/search-like-a-broker-cabo-condos.html','/explore-baja-california-sur-mls-map.html']);
- document.querySelectorAll('a[href]').forEach(link=>{
-  const target=new URL(link.href,window.location.href);
-  if(target.origin===window.location.origin&&lessons.has(target.pathname)){
-   target.searchParams.set('from','buyer-videos');
-   link.href=target.href;
-  }
+if(video){
+ let back=document.querySelector('[data-back-to-videos]');
+ if(!back){back=document.createElement('a');back.className='bir-video-back';back.href='/buying-property-in-cabo.html#mls-search-demo';back.dataset.backToVideos='';back.textContent='← Back to videos';}
+ const primary=document.querySelector('.bir-video-watch-actions > .bir-video-button');
+ mountVideoPlayer(stage,{backAction:back,primaryAction:primary});
+ document.querySelectorAll('.bir-video-return-nav').forEach(nav=>{if(!nav.querySelector('a,button'))nav.remove();});
+ back.addEventListener('click',event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  video.pause();
+  if(!openedFromVideos&&!openedFromMls)return;
+  event.preventDefault();window.close();
+  // Direct visits or browser restrictions retain a useful return link.
+  window.setTimeout(()=>window.location.assign(back.href),180);
  });
 }
-document.querySelectorAll('[data-back-to-videos]').forEach(link=>link.addEventListener('click',event=>{
- if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!openedFromVideos)return;
- event.preventDefault();
- video?.pause();
- window.close();
- // If the browser cannot close this tab, the fixed link still returns to the choices.
- window.setTimeout(()=>window.location.assign(link.href),180);
-}));
+// Keep the return destination when following another lesson from this page.
+if(openedFromVideos){
+ const lessons=new Set(['/how-to-use-cabo-mls-search.html','/search-like-a-broker-cabo-condos.html','/explore-baja-california-sur-mls-map.html','/can-americans-buy-property-in-mexico.html']);
+ document.querySelectorAll('a[href]').forEach(link=>{
+  const target=new URL(link.href,window.location.href);
+  if(target.origin===window.location.origin&&lessons.has(target.pathname)){target.searchParams.set('from','buyer-videos');link.href=target.href;}
+ });
+}
