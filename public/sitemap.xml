@@ -291,4 +291,16 @@
   </url>
   <url><loc>https://www.bircabo.com/cerritos-pescadero-todos-santos-mls-search.html</loc><lastmod>2026-12-07</lastmod></url>
   <url><loc>https://www.bircabo.com/el-tezal-mls-search.html</loc><lastmod>2026-12-08</lastmod></url>
+  <url>
+    <loc>https://www.bircabo.com/explore-baja-california-sur-mls-map.html</loc>
+    <lastmod>2026-12-09</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://www.bircabo.com/videos/explore-baja-mls-map-20261209.jpg</video:thumbnail_loc>
+      <video:title>Explore Baja California Sur with the MLS Map</video:title>
+      <video:description>Tour Baja California Sur’s ten MLS zones with BIR, then narrow by area, community, property type and price. Watch the map and matching counts change.</video:description>
+      <video:content_loc>https://www.bircabo.com/videos/explore-baja-mls-map-20261209.mp4</video:content_loc>
+      <video:duration>200</video:duration>
+      <video:publication_date>2026-12-09T18:05:15-07:00</video:publication_date>
+    </video:video>
+  </url>
 </urlset>
