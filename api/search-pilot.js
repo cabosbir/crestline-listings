@@ -2,6 +2,7 @@ import {websiteMailReady, websiteMailSender, createWebsiteMailTransport} from '.
 import {createHmac, timingSafeEqual} from 'node:crypto';
 import {getCache} from '@vercel/functions';
 import {createListingReadCache} from '../lib/listing-read-cache.mjs';
+import {amenityFields,publicAmenityMask} from '../lib/amenity-catalog.mjs';
 
 export const fields = ['ListingKey','ListingId','UnparsedAddress','City','MLSAreaMajor','Address_co_Community2','SubdivisionName','PropertyType','StandardStatus','ListPrice','BedroomsTotal','BathroomsTotalDecimal','BathroomsFull','Latitude','Longitude','General_sp_Description_co_AC_sp_SqFt','General_sp_Description_co_Primary_sp_View','General_sp_Description_co_Seller_sp_Financing_sp_Offered','ListOfficeName','PublicRemarks','InternetAddressDisplayYN','InternetEntireListingDisplayYN','ModificationTimestamp','General_sp_Description_co_Construction','General_sp_Description_co_Lot_sp_M2','General_sp_Description_co_Total_sp_M2','General_sp_Description_co_AC_sp_M2'];
 const sign = (value, key) => createHmac('sha256', key).update(value).digest('base64url');
@@ -28,7 +29,7 @@ export function buildRequest(endpoint, query) {
     filter+=` and (${keys.map(k=>`ListingKey eq '${k}'`).join(' or ')})`;
   }
   url.searchParams.set('$filter',filter);
-  if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1)].join(','));
+  if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...new Set([...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1),...(query.mode==='inventory'?amenityFields:[])])].join(','));
   if(!light)url.searchParams.set('$expand',gallery?'Media':'Media($top=1)');
   url.searchParams.set('$top',light?'1000':gallery?'1':'24');
   url.searchParams.set('$count','true');
@@ -96,6 +97,8 @@ export function propertyDetails(row) {
 export function publicListing(row,fullPhotos=false,includeReservations=false) {
   if(row.StandardStatus!=='Active'||row.InternetEntireListingDisplayYN===false||(!includeReservations&&row.PropertyType==='Reservations Only'))return null;
   const result=Object.fromEntries(fields.filter(k=>k in row && row[k]!==null && row[k]!==undefined && row[k]!=='').map(k=>[k,row[k]]));
+  // Preserve a verified stored mask; never interpret a missing mask as zero.
+  if(Number.isInteger(row.BIRAmenities)&&row.BIRAmenities>=0&&row.BIRAmenities<=15)result.BIRAmenities=row.BIRAmenities;
   // Keep the verified corridor area in its zone when a listing has an inconsistent City.
   if(result.MLSAreaMajor==='CSL-Corr. Oceanside'&&result.City==='Cabo San Lucas')result.City='Cabo Corridor';
   result.Address_co_Community2=communityFields.map(k=>row[k]).find(v=>typeof v==='string'&&v.trim()&&!/^\*+$/.test(v))||null;
@@ -116,6 +119,12 @@ export function publicListing(row,fullPhotos=false,includeReservations=false) {
 export function publicInventoryKey(row) {
   const clean=publicListing(row);
   return clean?Object.fromEntries(inventoryKeyFields.filter(k=>Object.hasOwn(clean,k)).map(k=>[k,clean[k]])):null;
+}
+// The scheduled inventory pass collects amenity facts alongside each listing.
+// This eliminates the separate provider traversal without publishing raw fields.
+export function publicInventoryListing(row) {
+  const clean=publicListing(row);
+  return clean?{...clean,BIRAmenities:publicAmenityMask(row)}:null;
 }
 // Carry provider throttling through the refresh worker without exposing response bodies.
 export function retrySeconds(value, fallback=30, now=Date.now()) {
@@ -151,7 +160,7 @@ export async function buildSnapshot(endpoint,key,fetcher=fetch) {
     if(!Array.isArray(data.value)||!Number.isSafeInteger(count)||count<0||count>20000||(total!==null&&total!==count))throw new Error('Invalid inventory count');
     total=count;received+=data.value.length;
     for(const row of data.value){
-      const clean=publicListing(row);
+      const clean=publicInventoryListing(row);
       if(!clean?.ListingKey||rows.has(clean.ListingKey))throw new Error('Invalid or repeated public listing');
       rows.set(clean.ListingKey,clean);
     }
@@ -322,7 +331,7 @@ export default async function handler(req,res) {
       next=encodeCursor(nextURL.toString(),key);
     }
     const total=Number(data['@odata.count']);
-    return {results:data.value.map(row=>req.query.mode==='inventory-keys'?publicInventoryKey(row):publicListing(row,req.query.mode==='gallery')).filter(Boolean),received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
+    return {results:data.value.map(row=>req.query.mode==='inventory-keys'?publicInventoryKey(row):req.query.mode==='inventory'?publicInventoryListing(row):publicListing(row,req.query.mode==='gallery')).filter(Boolean),received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
   };
   try {
     let data;
@@ -397,5 +406,3 @@ export async function handleInquiry(req,res,send=deliverInquiry){
   try{await send(message);return res.status(200).json({success:true});}
   catch(error){console.error('Preview inquiry failed:',mailErrorCode(error));return res.status(502).json({error:'We could not confirm your inquiry was sent. Please contact Don using the email or call link below.'});}
 }
-
-
