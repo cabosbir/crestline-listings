@@ -2,6 +2,7 @@ import {websiteMailReady, websiteMailSender, createWebsiteMailTransport} from '.
 import {createHmac, timingSafeEqual} from 'node:crypto';
 import {getCache} from '@vercel/functions';
 import {createListingReadCache} from '../lib/listing-read-cache.mjs';
+import {createBulkPageReader} from '../lib/bulk-page-reader.mjs';
 import {amenityFields,publicAmenityMask} from '../lib/amenity-catalog.mjs';
 import {recordProviderFailure} from '../lib/provider-failure-diagnostic.mjs';
 
@@ -27,7 +28,10 @@ export function buildRequest(endpoint, query) {
     if(typeof query.keys!=='string')throw new Error('Invalid keys');
     const keys=query.keys.split(',');
     if(!keys.length||keys.length>24||keys.some(k=>!/^\d{1,40}$/.test(k)))throw new Error('Invalid keys');
-    filter+=` and (${keys.map(k=>`ListingKey eq '${k}'`).join(' or ')})`;
+    // The query orders its result by MLS fields. Equivalent requested key
+    // sets should share the same detail cache entry in every display order.
+    const uniqueKeys=[...new Set(keys)].sort();
+    filter+=` and (${uniqueKeys.map(k=>`ListingKey eq '${k}'`).join(' or ')})`;
   }
   url.searchParams.set('$filter',filter);
   if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...new Set([...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1),...(query.mode==='inventory'?amenityFields:[])])].join(','));
@@ -147,7 +151,37 @@ export function createInventoryCache(load, now=Date.now) {
 // Keep the producer, stored-copy reader and PROS consumer on the same bounded limit.
 // Snapshot responses use native streaming; this is not the buffered Vercel limit.
 export const INVENTORY_MAX_BYTES=12000000;
-export async function buildSnapshot(endpoint,key,fetcher=fetch) {
+
+async function fetchProviderPage(url,key,signal,fetcher=fetch) {
+  const response=await fetcher(url,{headers:{Authorization:`Bearer ${key}`,Accept:'application/json'},signal,redirect:'error'});
+  if(!response.ok){
+    await recordProviderFailure(response);
+    throw Object.assign(new Error('Listing provider unavailable'),{status:response.status===429?429:502,retryAfter:retrySeconds(response.headers?.get('retry-after'),response.status===429?300:30)});
+  }
+  return response.json();
+}
+
+let bulkIdentity='',readBulkPage;
+function bulkProviderPage(endpoint,key,url,signal) {
+  signal?.throwIfAborted();
+  const identity=sign(endpoint.toString(),key);
+  if(identity!==bulkIdentity){
+    bulkIdentity=identity;
+    readBulkPage=createBulkPageReader({shared:getCache({namespace:'bir-bulk-cooldowns-v1-'+identity,keyHashFunction:value=>value}),report:reason=>console.warn('Inventory page cache',reason)});
+  }
+  const page=readBulkPage(sign(url.toString(),key),()=>fetchProviderPage(url,key,AbortSignal.timeout(24000)));
+  if(!signal)return page;
+  // A snapshot traversal owns its deadline. Expiring one waiter must not
+  // cancel the same page while the scheduled worker is still using it.
+  let abort;
+  const cancelled=new Promise((_,reject)=>{
+    abort=()=>reject(signal.reason);
+    signal.addEventListener('abort',abort,{once:true});
+  });
+  return Promise.race([page,cancelled]).finally(()=>signal.removeEventListener('abort',abort));
+}
+
+export async function buildSnapshot(endpoint,key,fetcher=fetch,readPage) {
   const signal=AbortSignal.timeout(25000), rows=new Map(),seen=new Set();
   let url=buildRequest(endpoint,{mode:'inventory'}),total=null,received=0;
   const startedAt=new Date().toISOString();
@@ -155,9 +189,8 @@ export async function buildSnapshot(endpoint,key,fetcher=fetch) {
     const address=url.toString();
     if(seen.has(address))throw new Error('Repeated inventory page');
     seen.add(address);
-    const response=await fetcher(url,{headers:{Authorization:`Bearer ${key}`,Accept:'application/json'},signal,redirect:'error'});
-    if(!response.ok)throw Object.assign(new Error(`Inventory provider unavailable (HTTP ${response.status})`),{retryAfter:retrySeconds(response.headers?.get('retry-after'),response.status===429?300:30)});
-    const data=await response.json(),count=data['@odata.count']===undefined?total:data['@odata.count'];
+    const data=readPage?await readPage(url,signal):await fetchProviderPage(url,key,signal,fetcher);
+    const count=data['@odata.count']===undefined?total:data['@odata.count'];
     if(!Array.isArray(data.value)||!Number.isSafeInteger(count)||count<0||count>20000||(total!==null&&total!==count))throw new Error('Invalid inventory count');
     total=count;received+=data.value.length;
     for(const row of data.value){
@@ -286,7 +319,7 @@ export default async function handler(req,res) {
       if(endpoint.protocol!=='https:')throw new Error('Invalid endpoint');
       const identity=sign(endpoint.toString(),key);
       if(identity!==snapshotIdentity){
-        snapshotIdentity=identity;getSnapshot=createInventoryCache(()=>buildSnapshot(endpoint,key));
+        snapshotIdentity=identity;getSnapshot=createInventoryCache(()=>buildSnapshot(endpoint,key,fetch,(url,signal)=>bulkProviderPage(endpoint,key,url,signal)));
         getVisitorInventory=createVisitorInventory(()=>storedSnapshot(),async()=>{throw Object.assign(new Error('Waiting for scheduled inventory refresh'),{retryAfter:30});},Date.now,error=>{
           // Only known categories are logged; never provider URLs or credentials.
           const reason=error?.name==='TimeoutError'?'storage-timeout':/HTTP 503/.test(error?.message)?'storage-no-current-copy':/expired/.test(error?.message)?'storage-expired':'storage-read-failed';
@@ -317,13 +350,9 @@ export default async function handler(req,res) {
     if(req.query.cursor)url=decodeCursor(req.query.cursor,key,endpoint);
     else url=buildRequest(endpoint,req.query);
   } catch {return res.status(400).json({error:'This inventory request has expired or is invalid. Reload to start again.'});}
+  const bulk=Boolean(req.query.cursor)||req.query.mode==='inventory'||req.query.mode==='inventory-keys';
   const loadPage=async({timeoutMs=24000}={})=>{
-    const response=await fetch(url,{headers:{Authorization:`Bearer ${key}`,Accept:'application/json'},signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
-    if(!response.ok){
-      await recordProviderFailure(response);
-      throw Object.assign(new Error('Listing provider unavailable'),{status:response.status===429?429:502,retryAfter:retrySeconds(response.headers?.get('retry-after'),response.status===429?300:30)});
-    }
-    const data=await response.json();
+    const data=bulk?await bulkProviderPage(endpoint,key,url):await fetchProviderPage(url,key,AbortSignal.timeout(timeoutMs));
     if(!Array.isArray(data.value))throw new Error('Invalid provider response');
     if(req.query.mode==='gallery'&&data.value.some(row=>row['Media@odata.nextLink']))throw new Error('Incomplete photo gallery');
     let next=null;
@@ -340,8 +369,8 @@ export default async function handler(req,res) {
     // Initial listings and complete galleries need the same protection as
     // keyed details. The provider URL separates their response shapes, while
     // one reader shares the queue and cooldown across all three read types.
-    // Bulk inventory and signed continuation pages keep their existing flow.
-    if(!req.query.cursor && req.query.mode!=='inventory' && req.query.mode!=='inventory-keys'){
+    // Bulk reads share only a currently running request for the same URL.
+    if(!bulk){
       const identity=sign(endpoint.toString(),key);
       if(identity!==listingIdentity){
         listingIdentity=identity;
@@ -351,7 +380,7 @@ export default async function handler(req,res) {
       data=result.data;
       res.setHeader('X-BIR-Listing-Source',result.source);
     } else data=await loadPage();
-    if(!req.query.cursor&&req.query.mode!=='inventory'&&req.query.mode!=='inventory-keys'){
+    if(!bulk){
       const remaining=Math.max(0,60-Math.ceil((Date.now()-Date.parse(data.fetchedAt))/1000));
       if(remaining>0){
         const fresh=Math.min(30,remaining);
@@ -361,6 +390,7 @@ export default async function handler(req,res) {
     }
     return res.status(200).json(data);
   } catch(error){
+    if(error?.providerCooldownActive)res.setHeader('X-BIR-Provider-Cooldown','active');
     if(error?.retryAfter)res.setHeader('Retry-After',String(error.retryAfter));
     return res.status([429,502,503].includes(error?.status)?error.status:502).json({error:'The listing provider did not finish this page. Reload to retry; partial inventory is not shown as complete.'});
   }
