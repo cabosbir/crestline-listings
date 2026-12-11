@@ -1,4 +1,4 @@
-import {getCache} from '@vercel/functions';
-import {createAmenityHandler} from '../lib/amenity-handler.mjs';
-export {createAmenityHandler} from '../lib/amenity-handler.mjs';
-export default createAmenityHandler({sharedFactory:getCache});
+import {storedSnapshot} from './search-pilot.js';
+import {createStoredAmenityHandler} from '../lib/stored-amenity-handler.mjs';
+export {createStoredAmenityHandler} from '../lib/stored-amenity-handler.mjs';
+export default createStoredAmenityHandler({loadSnapshot:()=>storedSnapshot()});
