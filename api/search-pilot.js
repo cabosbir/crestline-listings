@@ -3,6 +3,7 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 import {getCache} from '@vercel/functions';
 import {createListingReadCache} from '../lib/listing-read-cache.mjs';
 import {amenityFields,publicAmenityMask} from '../lib/amenity-catalog.mjs';
+import {recordProviderFailure} from '../lib/provider-failure-diagnostic.mjs';
 
 export const fields = ['ListingKey','ListingId','UnparsedAddress','City','MLSAreaMajor','Address_co_Community2','SubdivisionName','PropertyType','StandardStatus','ListPrice','BedroomsTotal','BathroomsTotalDecimal','BathroomsFull','Latitude','Longitude','General_sp_Description_co_AC_sp_SqFt','General_sp_Description_co_Primary_sp_View','General_sp_Description_co_Seller_sp_Financing_sp_Offered','ListOfficeName','PublicRemarks','InternetAddressDisplayYN','InternetEntireListingDisplayYN','ModificationTimestamp','General_sp_Description_co_Construction','General_sp_Description_co_Lot_sp_M2','General_sp_Description_co_Total_sp_M2','General_sp_Description_co_AC_sp_M2'];
 const sign = (value, key) => createHmac('sha256', key).update(value).digest('base64url');
@@ -319,6 +320,7 @@ export default async function handler(req,res) {
   const loadPage=async({timeoutMs=24000}={})=>{
     const response=await fetch(url,{headers:{Authorization:`Bearer ${key}`,Accept:'application/json'},signal:AbortSignal.timeout(timeoutMs),redirect:'error'});
     if(!response.ok){
+      await recordProviderFailure(response);
       throw Object.assign(new Error('Listing provider unavailable'),{status:response.status===429?429:502,retryAfter:retrySeconds(response.headers?.get('retry-after'),response.status===429?300:30)});
     }
     const data=await response.json();
