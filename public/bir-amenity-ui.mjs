@@ -20,15 +20,9 @@ export function mountAmenityFilters(after,{onReady,onError}={}){
   const select=document.createElement('select');select.id=select.name=key;select.disabled=true;
   select.append(new Option('Any',''),new Option('Yes — listed in MLS','yes'));selects.push(select);
   group.append(title,select);
-  if(key==='pickleball'){
-   const note=document.createElement('small');note.id='pickleball-coverage-note';note.className='hint';
-   note.textContent='Includes both “Pickle Ball Court” and “Pickleball Court” entries used in MLS.';
-   select.setAttribute('aria-describedby',note.id);group.append(note);
-  }
  }
- const note=document.createElement('small');note.className='hint';note.textContent='Uses the amenities reported in MLS. Confirm pet rules and amenity access with your agent.';group.append(note);
  const status=document.createElement('p');status.className='hint';status.setAttribute('role','status');group.append(status);
- const retry=document.createElement('button');retry.type='button';retry.textContent='Retry amenity filters';retry.hidden=true;group.append(retry);
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Retry amenity filters';retry.hidden=true;retry.style.display='none';group.append(retry);
  after.after(group);
  let catalog=null,pending=null;
  const available=()=>{try{if(catalog)validateAmenityCatalog(catalog);return !!catalog;}catch{return false;}};
@@ -36,21 +30,20 @@ export function mountAmenityFilters(after,{onReady,onError}={}){
  async function load(){
   if(available()){sync();return catalog;}
   if(pending)return pending;
-  status.textContent='Loading amenity options…';retry.hidden=true;sync();
+  status.textContent='Loading amenity options…';retry.hidden=true;retry.style.display='none';sync();
   pending=(async()=>{
    const response=await fetch('/api/search-amenities',{signal:AbortSignal.timeout(30000)});
    if(!response.ok)throw Error('Amenities unavailable');
    const body=await response.text();
    if(body.length>1000000)throw Error('Amenities unavailable');
    catalog=validateAmenityCatalog(JSON.parse(body));
-   sync();status.textContent=Date.now()-Date.parse(catalog.fetchedAt)>=300000?'Using the last verified amenity update. Confirm details with your agent.':'';
+   sync();status.textContent='';
    onReady?.(catalog);return catalog;
   })().catch(error=>{
-   catalog=null;sync();status.textContent='Amenity options are temporarily unavailable. The other search filters still work.';retry.hidden=false;onError?.(error);return null;
+   catalog=null;sync();status.textContent='Amenity options are temporarily unavailable. The other search filters still work.';retry.hidden=false;retry.style.display='';onError?.(error);return null;
   }).finally(()=>{pending=null;});
   return pending;
  }
  retry.onclick=()=>load();
  return {load,sync,available};
 }
-
