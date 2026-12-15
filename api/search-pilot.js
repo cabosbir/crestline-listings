@@ -12,8 +12,17 @@ const communityFields=['Address_co_Community2','General_sp_Description_co_Commun
 // Scheduled refresh verification only: independently enumerate public identities
 // without fetching a second copy of property details or media.
 export const inventoryKeyFields=['ListingKey','StandardStatus','InternetEntireListingDisplayYN','PropertyType'];
+// The worker must enumerate the entire eligible set before inferring withdrawals.
+function isInventoryIndex(query) {
+  if(Array.isArray(query.mode)&&query.mode.includes('inventory-index'))throw new Error('Ambiguous inventory mode');
+  if(query.mode!=='inventory-index')return false;
+  if(Object.keys(query).some(name=>name!=='mode'&&name!=='cursor')||
+     (Object.hasOwn(query,'cursor')&&(typeof query.cursor!=='string'||!query.cursor)))throw new Error('Invalid index query');
+  return true;
+}
 export function buildRequest(endpoint, query) {
-  const url=new URL(endpoint), inventoryKeys=query.mode==='inventory-keys', light=query.mode==='inventory'||inventoryKeys;
+  const index=isInventoryIndex(query), inventoryKeys=query.mode==='inventory-keys';
+  const url=new URL(endpoint), light=query.mode==='inventory'||inventoryKeys||index;
   const gallery=query.mode==='gallery';
   if(inventoryKeys&&(query.group!==undefined||query.keys!==undefined))throw new Error('Inventory verification requires all public listings');
   if(gallery&&(typeof query.keys!=='string'||!/^\d{1,40}$/.test(query.keys)))throw new Error('Gallery requires one listing');
@@ -34,7 +43,8 @@ export function buildRequest(endpoint, query) {
     filter+=` and (${uniqueKeys.map(k=>`ListingKey eq '${k}'`).join(' or ')})`;
   }
   url.searchParams.set('$filter',filter);
-  if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...new Set([...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1),...(query.mode==='inventory'?amenityFields:[])])].join(','));
+  if(index)url.searchParams.set('$select','ListingKey,ModificationTimestamp');
+  else if(!gallery)url.searchParams.set('$select',inventoryKeys?inventoryKeyFields.join(','):[...new Set([...(light?fields.filter(k=>k!=='PublicRemarks'):fields),...communityFields.slice(1),...(query.mode==='inventory'?amenityFields:[])])].join(','));
   if(!light)url.searchParams.set('$expand',gallery?'Media':'Media($top=1)');
   url.searchParams.set('$top',light?'1000':gallery?'1':'24');
   url.searchParams.set('$count','true');
@@ -124,6 +134,18 @@ export function publicListing(row,fullPhotos=false,includeReservations=false) {
 export function publicInventoryKey(row) {
   const clean=publicListing(row);
   return clean?Object.fromEntries(inventoryKeyFields.filter(k=>Object.hasOwn(clean,k)).map(k=>[k,clean[k]])):null;
+}
+function inventoryIndexEntry(row) {
+  const {ListingKey,ModificationTimestamp}=row??{};
+  // Retain the original timestamp and fractional precision for comparison.
+  // Date.parse alone normalizes impossible dates such as February 30.
+  if(typeof ListingKey!=='string'||!/^\d{1,40}$/.test(ListingKey)||
+     typeof ModificationTimestamp!=='string'||!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,12})?(?:Z|[+-]\d\d:\d\d)$/.test(ModificationTimestamp)||
+     !Number.isFinite(Date.parse(ModificationTimestamp))||
+     new Date(ModificationTimestamp.slice(0,10)).toISOString().slice(0,10)!==ModificationTimestamp.slice(0,10)||
+     (row.StandardStatus!==undefined&&row.StandardStatus!=='Active')||row.InternetEntireListingDisplayYN===false||
+     row.PropertyType==='Reservations Only')throw new Error('Invalid inventory index entry');
+  return {ListingKey,ModificationTimestamp};
 }
 // The scheduled inventory pass collects amenity facts alongside each listing.
 // This eliminates the separate provider traversal without publishing raw fields.
@@ -343,26 +365,32 @@ export default async function handler(req,res) {
       return res.status(503).json({error:'Property search is temporarily unavailable. Please use the standard FLEX search.',diagnostic:process.env.VERCEL_ENV==='preview'?error?.message:undefined});
     }
   }
-  let endpoint,url;
+  let endpoint,url,index,cursorKey;
   try {
     endpoint=new URL(`${base.replace(/\/$/,'')}/Property`);
     if(endpoint.protocol!=='https:')throw new Error('Invalid endpoint');
-    if(req.query.cursor)url=decodeCursor(req.query.cursor,key,endpoint);
+    index=isInventoryIndex(req.query);
+    // Index continuations may never cross into gallery, inventory or detail modes.
+    cursorKey=index?sign('inventory-index:v1',key):key;
+    if(req.query.cursor)url=decodeCursor(req.query.cursor,cursorKey,endpoint);
     else url=buildRequest(endpoint,req.query);
   } catch {return res.status(400).json({error:'This inventory request has expired or is invalid. Reload to start again.'});}
-  const bulk=Boolean(req.query.cursor)||req.query.mode==='inventory'||req.query.mode==='inventory-keys';
+  const bulk=index||Boolean(req.query.cursor)||req.query.mode==='inventory'||req.query.mode==='inventory-keys';
   const loadPage=async({timeoutMs=24000}={})=>{
     const data=bulk?await bulkProviderPage(endpoint,key,url):await fetchProviderPage(url,key,AbortSignal.timeout(timeoutMs));
     if(!Array.isArray(data.value))throw new Error('Invalid provider response');
+    if(index&&(data.value.length>1000||data['@odata.nextLink']!=null&&
+       (typeof data['@odata.nextLink']!=='string'||!data['@odata.nextLink'].trim()||!data.value.length)))throw new Error('Invalid index page');
     if(req.query.mode==='gallery'&&data.value.some(row=>row['Media@odata.nextLink']))throw new Error('Incomplete photo gallery');
     let next=null;
     if(data['@odata.nextLink']){
       const nextURL=new URL(data['@odata.nextLink'],endpoint);
       if(nextURL.origin!==endpoint.origin||nextURL.pathname!==endpoint.pathname||nextURL.username||nextURL.password)throw new Error('Invalid provider continuation');
-      next=encodeCursor(nextURL.toString(),key);
+      next=encodeCursor(nextURL.toString(),cursorKey);
     }
     const total=Number(data['@odata.count']);
-    return {results:data.value.map(row=>req.query.mode==='inventory-keys'?publicInventoryKey(row):req.query.mode==='inventory'?publicInventoryListing(row):publicListing(row,req.query.mode==='gallery')).filter(Boolean),received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
+    const results=index?data.value.map(inventoryIndexEntry):data.value.map(row=>req.query.mode==='inventory-keys'?publicInventoryKey(row):req.query.mode==='inventory'?publicInventoryListing(row):publicListing(row,req.query.mode==='gallery')).filter(Boolean);
+    return {results,received:data.value.length,total:Number.isSafeInteger(total)&&total>=0?total:null,next,fetchedAt:new Date().toISOString()};
   };
   try {
     let data;
