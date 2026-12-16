@@ -23,7 +23,7 @@ const loadTemplate=()=>templatePromise??=readFile(templatePath,'utf8').catch(err
 
 // Reuse the browser's complete-snapshot validation and exact community rules.
 // No provider credentials, additional provider requests or bot-specific content.
-export function renderListings(template,data,now=Date.now()){
+export function renderListings(template,data,now=Date.now(),req){
  const config=JSON.parse(template.match(/<script id="bir-page-config" type="application\/json">([\s\S]*?)<\/script>/)[1]);
  const spanish=/<html\b[^>]*lang="es(?:-[^"]*)?"/.test(template),isCascadas=config.path===pagePath.slice(1);
  const route='/'+config.path;
@@ -43,6 +43,18 @@ export function renderListings(template,data,now=Date.now()){
  }
  const cards=rows.map(row=>{const rendered=card(row,{href:route+'?'+(config.detail||'property')+'='+encodeURIComponent(row.mls)+'#'+(config.anchor||'properties')});return config.detail?rendered.replaceAll('data-property-details=','data-'+config.detail+'-details='):rendered;}).join('');
  let html=template.replace('<!--BIR_LISTING_STATUS-->',()=>status).replace('<!--BIR_LISTING_CARDS-->',()=>cards);
+ // An exact deep link can start its one normal gallery lookup during HTML
+ // parsing. Use only a fresh, public row already selected for this guide.
+ const requested=req?.query?.property;
+ if(data&&typeof requested==='string'&&/^\d{2}-\d{1,10}$/.test(requested)
+    &&!spanish&&!legacy&&template.includes('src="/bir-property-pages.mjs')
+    &&now-Date.parse(data.fetchedAt)<300000){
+  const first=rows.find(row=>row.mls===requested);
+  if(first&&/^\d{1,40}$/.test(first.key)&&['Condos','Houses','Land'].includes(first.kind)){
+   const hint=`<link rel="preconnect" href="https://cdn.photos.sparkplatform.com"><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" data-bir-gallery="${requested}" data-kind="${first.kind}" href="/api/search-pilot?mode=gallery&amp;keys=${first.key}">`;
+   html=html.replace('</title>',()=>'</title>'+hint);
+  }
+ }
  if(isCascadas)html=html.replace('<!--BIR_CASCADAS_MARKET-->',()=>cascadasMarketSummary(data?rows:null,data?.fetchedAt,data?now-Date.parse(data.fetchedAt)>=300000:false));
  if(isCascadas)html=html.replace('<!--BIR_CASCADAS_COMPARISON-->',()=>cascadasComparison(data?rows:null,cascadasPlanLinks(template)));
  if(data&&rows.length===0)html=html.replace(/<p\b(?=[^>]*\bid="ov-empty")[^>]*>[\s\S]*?<\/p>/,element=>element.replace(/\s+hidden(?:="[^"]*")?/, '').replace('></p>', '>'+noListings+'</p>'));
