@@ -145,8 +145,12 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   if(push)history.pushState({...history.state,birPropertyOverlay:true},'',propertyDetailsHref(row.mls));
   dialog.querySelector('#cd-title').textContent=row.name;dialog.querySelector('#cd-body').innerHTML='<p class="cd-progress cd-waiting" role="status">Loading photos and property details…</p>';dialog.scrollTop=0;photos=[];
   try{
-   const hint=row.initial&&document.querySelector('link[data-bir-gallery]');
-   const early=hint&&hint.dataset.birGallery===row.mls&&new URL(hint.href).searchParams.get('keys')===row.key&&hint.galleryData;
+   // Pending lookups are consumed only after the normal results check
+   // has matched this same listing and its key. Do not reuse on a later visit.
+   const hint=document.querySelector(row.initial?'link[data-bir-gallery]':'link[data-bir-pending]');
+   const matches=hint&&(hint.dataset.birGallery||hint.dataset.birPending)===row.mls&&
+    new URL(hint.href).searchParams.get('keys')===row.key;
+   const early=matches&&(row.initial||performance.now()-hint.startedAt<30000)&&hint.galleryData;
    let data;
    if(early){
     delete hint.galleryData;
@@ -159,7 +163,7 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
    const listing=data?.results?.find(x=>x.ListingId===row.mls&&x.ListingKey===row.key);
    if(thisRequest!==requestNumber)return;
    if(!listing||listing.StandardStatus!=='Active'||listing.InternetEntireListingDisplayYN===false||listing.PropertyType!==row.kind||(completedOnly&&row.kind!=='Land'&&listing.General_sp_Description_co_Construction!=='Completed'))throw Error('unavailable');
-   if(row.initial&&acceptInitial&&!acceptInitial(listing))throw Error('unavailable');
+   if((row.initial||early)&&acceptInitial&&!acceptInitial(listing))throw Error('unavailable');
    render(row,listing);
    if(!photos.length)finishFirst();
   }catch{
