@@ -20,7 +20,14 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
   dialog.addEventListener('keydown',event=>{if(!photos.length||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();showPhoto(photoIndex+(event.key==='ArrowLeft'?-1:1));}});
  }
+ let photoTimer;
+ function resetPhoto(){
+  clearTimeout(photoTimer);
+  const img=dialog?.querySelector('.cd-main-photo');
+  if(img)img.onload=img.onerror=null;
+ }
  function dismiss(){
+  resetPhoto();
   requestNumber++;controller?.abort();active='';pending='';photos=[];
   if(!isOpen())return;
   dialog.close();document.body.style.overflow=overflowBefore;window.scrollTo({top:scrollBefore,behavior:'instant'});
@@ -38,8 +45,29 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
  }
  function showPhoto(index){
   if(!photos.length||!isOpen())return;photoIndex=(index+photos.length)%photos.length;
-  const photo=photos[photoIndex],img=dialog.querySelector('.cd-main-photo');
-  img.src=photo.url;img.alt=`${dialog.querySelector('#cd-title').textContent} — photo ${photoIndex+1} of ${photos.length}`;
+  resetPhoto();
+  const photo=photos[photoIndex],stage=dialog.querySelector('.cd-photo-stage');
+  const status=stage.querySelector('.cd-progress'),message=stage.querySelector('[role="status"]'),retry=stage.querySelector('.cd-retry');
+  const position=`${photoIndex+1} of ${photos.length}`;
+  const img=document.createElement('img');
+  img.className='cd-main-photo';img.width=1200;img.height=800;img.fetchPriority='high';
+  img.alt=`${dialog.querySelector('#cd-title').textContent} — photo ${position}`;
+  img.style.visibility='hidden';
+  stage.querySelector('.cd-main-photo').replaceWith(img);
+  status.hidden=false;retry.hidden=true;status.classList.add('cd-waiting');
+  message.textContent=`Loading photo ${position}…`;
+  photoTimer=setTimeout(()=>{
+   message.textContent=`Photo ${position} is still loading…`;
+   retry.hidden=false;
+  },10000);
+  img.onload=()=>{
+   resetPhoto();img.style.visibility='visible';status.hidden=true;message.textContent='';
+  };
+  img.onerror=()=>{
+   resetPhoto();status.classList.remove('cd-waiting');
+   message.textContent=`Photo ${position} couldn’t load.`;retry.hidden=false;
+  };
+  img.src=photo.url;
   dialog.querySelector('.cd-photo-count').textContent=`Photo ${photoIndex+1} of ${photos.length}`;
   dialog.querySelector('.cd-caption').textContent=photo.caption;
   for(const button of dialog.querySelectorAll('[data-photo]'))button.setAttribute('aria-current',Number(button.dataset.photo)===photoIndex?'true':'false');
@@ -53,16 +81,16 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   const sqft=listing.General_sp_Description_co_AC_sp_SqFt;if(Number.isFinite(sqft)&&sqft>0)facts.push(`${Math.round(sqft).toLocaleString('en-US')} sq ft interior`);
   const view=listing.General_sp_Description_co_Primary_sp_View;if(view)facts.push(`${view} view`);
   const construction=listing.General_sp_Description_co_Construction;if(construction)facts.push(`Construction: ${construction}`);
-  const gallery=photos.length?`<section class="cd-gallery" aria-label="Property photos"><div class="cd-photo-stage"><img class="cd-main-photo" alt="" width="1200" height="800"></div><div class="cd-photo-controls"><button type="button" class="cd-previous" aria-label="Previous property photo" ${photos.length<2?'disabled':''}>← Previous</button><span class="cd-photo-count" aria-live="polite"></span><button type="button" class="cd-next" aria-label="Next property photo" ${photos.length<2?'disabled':''}>Next →</button></div><p class="cd-caption"></p><div class="cd-thumbs" aria-label="Choose a property photo">${photos.map((p,i)=>`<button type="button" data-photo="${i}" aria-label="View photo ${i+1}" aria-current="false"><img src="${esc(p.url)}" alt="" width="96" height="64" loading="lazy"></button>`).join('')}</div></section>`:'<p>Ask Don for current property photos.</p>';
+  const gallery=photos.length?`<section class="cd-gallery" aria-label="Property photos"><div class="cd-photo-stage"><img class="cd-main-photo" alt="" width="1200" height="800"><div class="cd-progress" hidden><span role="status"></span><button type="button" class="cd-retry" hidden>Retry photo</button></div></div><div class="cd-photo-controls"><button type="button" class="cd-previous" aria-label="Previous property photo" ${photos.length<2?'disabled':''}>← Previous</button><span class="cd-photo-count" aria-live="polite"></span><button type="button" class="cd-next" aria-label="Next property photo" ${photos.length<2?'disabled':''}>Next →</button></div><p class="cd-caption"></p><div class="cd-thumbs" aria-label="Choose a property photo">${photos.map((p,i)=>`<button type="button" data-photo="${i}" aria-label="View photo ${i+1}" aria-current="false"><img src="${esc(p.url)}" alt="" width="96" height="64" loading="lazy" fetchpriority="low"></button>`).join('')}</div></section>`:'<p>Ask Don for current property photos.</p>';
   const remarks=privateAddress?'':String(listing.PublicRemarks||'');
   dialog.querySelector('#cd-body').innerHTML=`<p class="cd-price">${esc(money(listing.ListPrice))}</p><p class="cd-location">${privateAddress?'Address available on request':esc(listing.UnparsedAddress||listing.City||'')}</p><ul class="cd-facts">${facts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${gallery}${remarks?`<section class="cd-description"><h3>Listing description</h3><p>${esc(remarks)}</p></section>`:''}${inquiry(row,title)}<p class="cd-disclosure">MLS ${esc(row.mls)} · Listing office: ${esc(listing.ListOfficeName||'MLS BCS participant')}<br>Listing details and description supplied by the listing office through MLS BCS. Information is deemed reliable but not guaranteed. Prices and availability may change; confirm details with Don.</p>`;
-  if(photos.length){showPhoto(0);dialog.querySelector('.cd-previous').addEventListener('click',()=>showPhoto(photoIndex-1));dialog.querySelector('.cd-next').addEventListener('click',()=>showPhoto(photoIndex+1));for(const button of dialog.querySelectorAll('[data-photo]'))button.addEventListener('click',()=>showPhoto(Number(button.dataset.photo)));}
+  if(photos.length){dialog.querySelector('.cd-retry').addEventListener('click',()=>showPhoto(photoIndex));showPhoto(0);dialog.querySelector('.cd-previous').addEventListener('click',()=>showPhoto(photoIndex-1));dialog.querySelector('.cd-next').addEventListener('click',()=>showPhoto(photoIndex+1));for(const button of dialog.querySelectorAll('[data-photo]'))button.addEventListener('click',()=>showPhoto(Number(button.dataset.photo)));}
  }
  async function open(row,push=false){
-  create();controller?.abort();controller=new AbortController();const thisRequest=++requestNumber;active=row.mls;pending='';
+  create();resetPhoto();controller?.abort();controller=new AbortController();const thisRequest=++requestNumber;active=row.mls;pending='';
   if(!isOpen()){origin=document.activeElement;scrollBefore=window.scrollY;overflowBefore=document.body.style.overflow;document.body.style.overflow='hidden';dialog.showModal();}
   if(push)history.pushState({...history.state,birPropertyOverlay:true},'',propertyDetailsHref(row.mls));
-  dialog.querySelector('#cd-title').textContent=row.name;dialog.querySelector('#cd-body').innerHTML='<p role="status">Loading this property’s photos and details…</p>';dialog.scrollTop=0;photos=[];
+  dialog.querySelector('#cd-title').textContent=row.name;dialog.querySelector('#cd-body').innerHTML='<p class="cd-progress cd-waiting" role="status">Loading photos and property details…</p>';dialog.scrollTop=0;photos=[];
   try{
    const response=await fetch('/api/search-pilot?mode=gallery&keys='+encodeURIComponent(row.key),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])});if(!response.ok)throw Error('unavailable');
    const data=await response.json(),listing=data.results?.find(x=>x.ListingId===row.mls&&x.ListingKey===row.key);
