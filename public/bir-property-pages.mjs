@@ -3,7 +3,7 @@ import {cascadasComparison, cascadasPlanLinks, cascadasMarketSummary} from './bi
 import {priceSortButton,setupPriceSort} from './bir-property-sort.mjs';
 import { SCOPES, GOLF_COMMUNITIES } from './bir-property-scopes.mjs';
 import {collectionLocation,sortByPrice,matchesCollectionLocation,setupCollectionLocations,COLLECTION_LOCATION_FIELDS,restoreCollectionFilters,rememberCollectionFilters} from './bir-collection-utils.mjs';
-import {propertyDetailsHref,setupPropertyDetails} from './bir-property-details.mjs';
+import {propertyDetailsHref,setupPropertyDetails,previewUrl,previewFallback} from './bir-property-details.mjs';
 export const WATER_VIEWS=['Ocean','Oceanfront','Arch','Marina'];
 const fields={city:'City',area:'MLSAreaMajor',community:'Address_co_Community2',subdivision:'SubdivisionName'};
 export function matchesRule(row,rule){
@@ -13,17 +13,19 @@ export function matchesScope(row,id){const scope=SCOPES[id];return Boolean(scope
 export function golfIds(row){return GOLF_COMMUNITIES.filter(id=>matchesScope(row,id));}
 import {snapshotResponseTime} from './bir-inventory-time.mjs';
 export {snapshotResponseTime};
-export function currentRows(data,config,now=Date.now()){
- const age=now-Date.parse(data.fetchedAt);
- if(data.complete!==true||!Array.isArray(data.results)||data.total!==data.results.length||new Set(data.results.map(x=>x.ListingKey)).size!==data.total||!Number.isFinite(age)||age< -60000||age>=3600000)throw Error('Current inventory unavailable');
+function inGuide(x,config){
  const allowed=config.types||['Condos','Houses','Land'];
- return data.results.filter(x=>x.StandardStatus==='Active'&&x.InternetEntireListingDisplayYN!==false&&allowed.includes(x.PropertyType)&&
+ return x.StandardStatus==='Active'&&x.InternetEntireListingDisplayYN!==false&&allowed.includes(x.PropertyType)&&
   (x.PropertyType==='Land'||x.General_sp_Description_co_Construction==='Completed')&&
   (config.golf?golfIds(x).length>0:matchesScope(x,config.scope))&&
   (!config.water||WATER_VIEWS.includes(x.General_sp_Description_co_Primary_sp_View))&&
   (!config.frontage||x.General_sp_Description_co_Primary_sp_View==='Oceanfront')&&
-  (config.maxPriceExclusive==null||(Number.isFinite(x.ListPrice)&&x.ListPrice>0&&x.ListPrice<config.maxPriceExclusive))
- ).map(x=>({key:x.ListingKey,mls:x.ListingId,kind:x.PropertyType,area:x.City,...collectionLocation(x),
+  (config.maxPriceExclusive==null||(Number.isFinite(x.ListPrice)&&x.ListPrice>0&&x.ListPrice<config.maxPriceExclusive));
+}
+export function currentRows(data,config,now=Date.now()){
+ const age=now-Date.parse(data.fetchedAt);
+ if(data.complete!==true||!Array.isArray(data.results)||data.total!==data.results.length||new Set(data.results.map(x=>x.ListingKey)).size!==data.total||!Number.isFinite(age)||age< -60000||age>=3600000)throw Error('Current inventory unavailable');
+ return data.results.filter(x=>inGuide(x,config)).map(x=>({key:x.ListingKey,mls:x.ListingId,kind:x.PropertyType,area:x.City,...collectionLocation(x),
   name:x.InternetAddressDisplayYN===false?'Property · address on request':x.UnparsedAddress||x.SubdivisionName||'Property details',
   community:x.InternetAddressDisplayYN===false?'Address on request':x.SubdivisionName||'Subdivision on request',
   price:Number.isFinite(x.ListPrice)&&x.ListPrice>0?x.ListPrice:null,beds:x.BedroomsTotal,baths:x.BathroomsTotalDecimal??x.BathroomsFull,
@@ -57,21 +59,36 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
  const comparison=document.getElementById('cascadas-comparison');
  const floorPlans=comparison?cascadasPlanLinks(document.getElementById('site-plan-and-floor-plans').outerHTML):null;
  if(!simpleListings)setupPriceSort(status,document.getElementById('ov-sort'));
- const details=setupPropertyDetails({completedOnly:true,returnLabel:'Back to your results'}),photos=new Map();let rows=[],limit=12,busy=false,expiry,version=0,checked='';
+ let deferredCards;
+ const details=setupPropertyDetails({
+  completedOnly:true,returnLabel:'Back to your results',
+  acceptInitial:listing=>inGuide(listing,config),
+  onDismiss(){const resume=deferredCards;deferredCards=null;resume?.();}
+ }),photos=new Map();let rows=[],limit=12,busy=false,expiry,version=0,checked='';
  const controls=[...COLLECTION_LOCATION_FIELDS,['kind','ov-kind',''],['golf','ov-golf',''],['price','ov-price','all'],['beds','ov-beds','0'],['size','ov-size','0'],['view','ov-view',''],['sort','ov-sort',simpleListings?'price-asc':'price-desc']];
  if(document.getElementById('ov-max-size'))controls.push(['maxSize','ov-max-size','0']);
  const choices=()=>Object.fromEntries(controls.map(([key,id,fallback])=>[key,simpleListings?fallback:document.getElementById(id).value]));
  const locationRows=()=>rows.filter(x=>(!document.getElementById('ov-kind').value||x.kind===document.getElementById('ov-kind').value)&&(!document.getElementById('ov-golf').value||x.golf.includes(document.getElementById('ov-golf').value)));
  const locations=setupCollectionLocations(locationRows);
  function dependencies(){const land=document.getElementById('ov-kind').value==='Land'||config.types?.join()==='Land';document.getElementById('ov-beds').disabled=land;if(land)document.getElementById('ov-beds').value='0';}
- const card=x=>listingCard(x,{href:propertyDetailsHref(x.mls),photo:photos.get(x.key)});
+ const card=x=>listingCard(x,{href:propertyDetailsHref(x.mls),photo:previewUrl(photos.get(x.key),'640x480')});
  async function loadPhotos(visible,stamp){const missing=visible.filter(x=>!photos.has(x.key));for(let i=0;i<missing.length;i+=24){try{
   const requested=new Set(missing.slice(i,i+24).map(x=>x.key)),response=await fetch('/api/search-pilot?keys='+encodeURIComponent([...requested].join(',')),{signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error();const data=await response.json();
   for(const x of data.results||[]){if(!requested.has(x.ListingKey)||x.StandardStatus!=='Active'||x.InternetEntireListingDisplayYN===false||!['Condos','Houses','Land'].includes(x.PropertyType)||(x.PropertyType!=='Land'&&x.General_sp_Description_co_Construction!=='Completed'))continue;const src=x.Media?.[0]?.MediaURL;if(typeof src==='string'&&src.startsWith('https://'))photos.set(x.ListingKey,src);}
  }catch{/* Details and contact remain available if a photo service is unavailable. */}}
- if(stamp!==version)return;for(const row of visible){const container=[...grid.querySelectorAll('[data-mls]')].find(x=>x.dataset.mls===row.mls)?.querySelector('.ov-image-link');if(!container)continue;const src=photos.get(row.key);if(src&&!container.querySelector('img')){const img=document.createElement('img');img.src=src;img.alt=row.name+' — listing photo';img.width=600;img.height=400;img.loading='lazy';container.replaceChildren(img);}else if(!src){const span=container.querySelector('span');if(span)span.textContent='Open photos & details';}}}
+ if(stamp!==version)return;for(const row of visible){const container=[...grid.querySelectorAll('[data-mls]')].find(x=>x.dataset.mls===row.mls)?.querySelector('.ov-image-link');if(!container)continue;const src=photos.get(row.key);if(src){
+   const existing=container.querySelector('img');
+   if(existing){previewFallback(existing,src);continue;}
+   const img=document.createElement('img');img.alt=row.name+' — listing photo';img.width=600;img.height=400;img.loading='lazy';img.decoding='async';
+   const small=previewUrl(src,'640x480');if(small!==src)previewFallback(img,src);
+   img.src=small;container.replaceChildren(img);
+  }else{const span=container.querySelector('span');if(span)span.textContent='Open photos & details';}}}
  function render(){if(!simpleListings)rememberCollectionFilters(controls);const selected=filterRows(rows,choices()),visible=selected.slice(0,limit),stamp=++version;grid.innerHTML=listingGridMarkup(selected,limit,card,config.retainListingCards===true);more.hidden=selected.length<=limit;more.textContent=`Show ${Math.min(12,Math.max(0,selected.length-limit))} more properties`;empty.hidden=selected.length!==0;empty.textContent=selected.length===0?emptyMessage:'';
- status.innerHTML=simpleListings?`<span class="ov-checked">Availability checked ${esc(checked)}.</span>`:`<span>${selected.length} matching ${selected.length===1?'property':'properties'} · Showing ${visible.length}</span>${priceSortButton(choices().sort)}<span class="ov-checked">Availability checked ${esc(checked)}.</span>`;details.update(rows);void loadPhotos(visible,stamp);}
+ status.innerHTML=simpleListings?`<span class="ov-checked">Availability checked ${esc(checked)}.</span>`:`<span>${selected.length} matching ${selected.length===1?'property':'properties'} · Showing ${visible.length}</span>${priceSortButton(choices().sort)}<span class="ov-checked">Availability checked ${esc(checked)}.</span>`;details.update(rows);
+  // Leave the background grid idle while a deep-linked gallery is open.
+  const showCards=()=>{if(stamp===version)void loadPhotos(visible,stamp);};
+  if(details.isOpen())deferredCards=showCards;else showCards();
+ }
  function clear(message){rows=[];version++;grid.replaceChildren();more.hidden=true;empty.hidden=true;status.textContent=message;details.update([]);if(comparison)comparison.innerHTML=cascadasComparison(null,floorPlans);if(marketSummary)marketSummary.innerHTML=cascadasMarketSummary(null);}
  async function refresh(){
   if(busy)return;busy=true;
@@ -91,6 +108,15 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
    expiry=setTimeout(()=>clear('This availability check has expired. Reload for current listings or ask Don for an update.'),Math.max(0,3600000-inventoryAge));
   }catch{clear('We cannot confirm current availability right now. Reload to try again, ask Don for a shortlist, or use the full MLS search.');}
   finally{busy=false;}
+ }
+ // A server-checked listing can render while the normal inventory check runs.
+ // If the hint is absent or mismatched, use the existing snapshot-first flow.
+ const hint=document.querySelector('link[data-bir-gallery]');
+ const requested=new URL(location.href).searchParams.get('property');
+ if(hint&&hint.dataset.birGallery===requested&&/^\d{2}-\d{1,10}$/.test(requested)){
+  const key=new URL(hint.href).searchParams.get('keys');
+  const title=grid.querySelector(`[data-mls="${requested}"] h3 a`);
+  if(title&&/^\d{1,40}$/.test(key))details.update([{key,mls:requested,kind:hint.dataset.kind,name:title.textContent,initial:true}]);
  }
  if(!simpleListings)restoreCollectionFilters(controls);dependencies();form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('change',event=>{dependencies();if(['ov-kind','ov-golf'].includes(event.target.id)){locations.reset();}else locations.change(event.target);limit=12;render();});form.addEventListener('reset',()=>setTimeout(()=>{dependencies();locations.reset();limit=12;render();},0));more.addEventListener('click',()=>{limit+=12;render();});void refresh();setInterval(()=>{if(!document.hidden)void refresh();},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  const lead=document.getElementById('property-shortlist');
