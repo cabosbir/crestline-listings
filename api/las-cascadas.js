@@ -25,6 +25,8 @@ const loadTemplate=()=>templatePromise??=readFile(templatePath,'utf8').catch(err
 // modules have loaded. Reuse the single gallery response in the dialog.
 // Only a matching public record can supply a photo URL. There is no user
 // input inside this script and no persistent storage of listing information.
+const guideModules=["bir-listing-card.mjs","bir-cascadas-market.mjs","bir-property-sort.mjs","bir-property-scopes.mjs","bir-collection-utils.mjs","bir-property-details.mjs","bir-inventory-time.mjs"]
+ .map(file=>'<link rel="modulepreload" href="/'+file+'">').join('');
 const earlyPhoto=`<script>
 (()=>{
  const hint=document.currentScript.previousElementSibling;
@@ -77,7 +79,7 @@ export function renderListings(template,data,now=Date.now(),req){
   const first=rows.find(row=>row.mls===requested);
   if(first&&/^\d{1,40}$/.test(first.key)&&['Condos','Houses','Land'].includes(first.kind)){
    const hint=`<link rel="preconnect" href="https://cdn.photos.sparkplatform.com"><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" data-bir-gallery="${requested}" data-kind="${first.kind}" href="/api/search-pilot?mode=gallery&amp;keys=${first.key}">`;
-   html=html.replace('</title>',()=>'</title>'+hint+earlyPhoto);
+   html=html.replace('</title>',()=>'</title>'+hint+earlyPhoto+guideModules);
   }
  }
  if(isCascadas)html=html.replace('<!--BIR_CASCADAS_MARKET-->',()=>cascadasMarketSummary(data?rows:null,data?.fetchedAt,data?now-Date.parse(data.fetchedAt)>=300000:false));
