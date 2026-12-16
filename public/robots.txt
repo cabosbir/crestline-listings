@@ -238,7 +238,10 @@ Allow: /es/terrenos-en-venta-el-tezal.html
 Disallow: /
 
 User-agent: Google-Extended
-# Main MLS page, public educational pages and current BIR-owned media only.
+# Exact public pages and selected BIR educational media only.
+Allow: /$
+Allow: /property-guides.html$
+Allow: /explore-baja-california-sur-mls-map.html$
 Allow: /property-search.html$
 Allow: /how-to-use-cabo-mls-search.html$
 Allow: /search-like-a-broker-cabo-condos.html$
@@ -253,6 +256,8 @@ Allow: /videos/search-like-a-broker-cabo-condos-20261206.jpg$
 Allow: /videos/cabo-property-trust-20261206.mp4$
 Allow: /videos/cabo-property-trust-20261206.vtt$
 Allow: /videos/cabo-property-trust-20261206.jpg$
+Allow: /videos/explore-baja-mls-map-20261209.mp4$
+Allow: /videos/explore-baja-mls-map-20261209.vtt$
 Disallow: /
 
 User-agent: anthropic-ai
