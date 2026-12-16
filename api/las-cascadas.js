@@ -30,13 +30,15 @@ const guideModules=["bir-listing-card.mjs","bir-cascadas-market.mjs","bir-proper
 const earlyPhoto=`<script>
 (()=>{
  const hint=document.currentScript.previousElementSibling;
- if(!hint||hint.dataset.birGallery!==new URL(location.href).searchParams.get('property')||!window.AbortSignal?.timeout)return;
+ const id=hint?.dataset.birGallery||hint?.dataset.birPending;
+ if(!id||id!==new URL(location.href).searchParams.get('property')||!window.AbortSignal?.timeout)return;
  const key=new URL(hint.href).searchParams.get('keys');
+ hint.startedAt=performance.now();
  hint.galleryData=fetch(hint.href,{priority:'high',signal:AbortSignal.timeout(20000)})
   .then(r=>r.ok?r.json():null).catch(()=>null);
  hint.galleryData.then(data=>{
   const listing=data?.results?.[0];
-  if(!listing||listing.ListingId!==hint.dataset.birGallery||listing.ListingKey!==key||
+  if(!listing||listing.ListingId!==id||listing.ListingKey!==key||
      listing.InternetEntireListingDisplayYN!==true||listing.StandardStatus!=='Active'||
      listing.PropertyType!==hint.dataset.kind||(listing.PropertyType!=='Land'&&listing.General_sp_Description_co_Construction!=='Completed'))return;
   const src=listing.Media?.[0]?.MediaURL;
@@ -71,14 +73,16 @@ export function renderListings(template,data,now=Date.now(),req){
  const cards=rows.map(row=>{const rendered=card(row,{href:route+'?'+(config.detail||'property')+'='+encodeURIComponent(row.mls)+'#'+(config.anchor||'properties')});return config.detail?rendered.replaceAll('data-property-details=','data-'+config.detail+'-details='):rendered;}).join('');
  let html=template.replace('<!--BIR_LISTING_STATUS-->',()=>status).replace('<!--BIR_LISTING_CARDS-->',()=>cards);
  // An exact deep link can start its one normal gallery lookup during HTML
- // parsing. Use only a fresh, public row already selected for this guide.
+ // parsing. For a recent but delayed public result start just the lookup.
+ // A pending link never opens a dialog without the regular snapshot check.
  const requested=req?.query?.property;
  if(data&&typeof requested==='string'&&/^\d{2}-\d{1,10}$/.test(requested)
     &&!spanish&&!legacy&&template.includes('src="/bir-property-pages.mjs')
-    &&now-Date.parse(data.fetchedAt)<300000){
+    &&now-Date.parse(data.fetchedAt)<600000){
   const first=rows.find(row=>row.mls===requested);
   if(first&&/^\d{1,40}$/.test(first.key)&&['Condos','Houses','Land'].includes(first.kind)){
-   const hint=`<link rel="preconnect" href="https://cdn.photos.sparkplatform.com"><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" data-bir-gallery="${requested}" data-kind="${first.kind}" href="/api/search-pilot?mode=gallery&amp;keys=${first.key}">`;
+   const field=now-Date.parse(data.fetchedAt)<300000?'gallery':'pending';
+   const hint=`<link rel="preconnect" href="https://cdn.photos.sparkplatform.com"><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" data-bir-${field}="${requested}" data-kind="${first.kind}" href="/api/search-pilot?mode=gallery&amp;keys=${first.key}">`;
    html=html.replace('</title>',()=>'</title>'+hint+earlyPhoto+guideModules);
   }
  }
