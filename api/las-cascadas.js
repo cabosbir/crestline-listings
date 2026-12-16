@@ -21,6 +21,31 @@ const noListings='There are no current public MLS listings in this Cascadas sele
 let templatePromise;
 const loadTemplate=()=>templatePromise??=readFile(templatePath,'utf8').catch(error=>{templatePromise=null;throw error;});
 
+// The browser can start the original image before the rest of the guide's
+// modules have loaded. Reuse the single gallery response in the dialog.
+// Only a matching public record can supply a photo URL. There is no user
+// input inside this script and no persistent storage of listing information.
+const earlyPhoto=`<script>
+(()=>{
+ const hint=document.currentScript.previousElementSibling;
+ if(!hint||hint.dataset.birGallery!==new URL(location.href).searchParams.get('property')||!window.AbortSignal?.timeout)return;
+ const key=new URL(hint.href).searchParams.get('keys');
+ hint.galleryData=fetch(hint.href,{priority:'high',signal:AbortSignal.timeout(20000)})
+  .then(r=>r.ok?r.json():null).catch(()=>null);
+ hint.galleryData.then(data=>{
+  const listing=data?.results?.[0];
+  if(!listing||listing.ListingId!==hint.dataset.birGallery||listing.ListingKey!==key||
+     listing.InternetEntireListingDisplayYN!==true||listing.StandardStatus!=='Active'||
+     listing.PropertyType!==hint.dataset.kind||(listing.PropertyType!=='Land'&&listing.General_sp_Description_co_Construction!=='Completed'))return;
+  const src=listing.Media?.[0]?.MediaURL;
+  if(typeof src!=='string'||!src.startsWith('https://cdn.photos.sparkplatform.com/'))return;
+  const first=document.createElement('link');
+  first.rel='preload';first.as='image';first.fetchPriority='high';first.href=src;
+  document.head.append(first);
+ });
+})();
+</script>`;
+
 // Reuse the browser's complete-snapshot validation and exact community rules.
 // No provider credentials, additional provider requests or bot-specific content.
 export function renderListings(template,data,now=Date.now(),req){
@@ -52,7 +77,7 @@ export function renderListings(template,data,now=Date.now(),req){
   const first=rows.find(row=>row.mls===requested);
   if(first&&/^\d{1,40}$/.test(first.key)&&['Condos','Houses','Land'].includes(first.kind)){
    const hint=`<link rel="preconnect" href="https://cdn.photos.sparkplatform.com"><link rel="preload" as="fetch" crossorigin="anonymous" fetchpriority="high" data-bir-gallery="${requested}" data-kind="${first.kind}" href="/api/search-pilot?mode=gallery&amp;keys=${first.key}">`;
-   html=html.replace('</title>',()=>'</title>'+hint);
+   html=html.replace('</title>',()=>'</title>'+hint+earlyPhoto);
   }
  }
  if(isCascadas)html=html.replace('<!--BIR_CASCADAS_MARKET-->',()=>cascadasMarketSummary(data?rows:null,data?.fetchedAt,data?now-Date.parse(data.fetchedAt)>=300000:false));
