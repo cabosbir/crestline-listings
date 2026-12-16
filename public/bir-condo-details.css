@@ -9,3 +9,4 @@
 @media(prefers-reduced-motion:no-preference){.cd-dialog .cd-waiting:before{animation:cd-loading .85s linear infinite}}
 @keyframes cd-loading{to{transform:rotate(360deg)}}
 .cd-dialog .cd-retry{border:1px solid #176052;border-radius:5px;min-height:44px;padding:9px 18px;background:#176052;color:white;font-weight:700}
+@media(min-width:601px){.cd-dialog:has(#cd-body>.cd-progress){height:calc(100dvh - 32px)}}

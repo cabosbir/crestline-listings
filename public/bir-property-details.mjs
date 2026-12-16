@@ -130,8 +130,18 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   if(push)history.pushState({...history.state,birPropertyOverlay:true},'',propertyDetailsHref(row.mls));
   dialog.querySelector('#cd-title').textContent=row.name;dialog.querySelector('#cd-body').innerHTML='<p class="cd-progress cd-waiting" role="status">Loading photos and property details…</p>';dialog.scrollTop=0;photos=[];
   try{
-   const response=await fetch('/api/search-pilot?mode=gallery&keys='+encodeURIComponent(row.key),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])});if(!response.ok)throw Error('unavailable');
-   const data=await response.json(),listing=data.results?.find(x=>x.ListingId===row.mls&&x.ListingKey===row.key);
+   const hint=row.initial&&document.querySelector('link[data-bir-gallery]');
+   const early=hint&&hint.dataset.birGallery===row.mls&&new URL(hint.href).searchParams.get('keys')===row.key&&hint.galleryData;
+   let data;
+   if(early){
+    delete hint.galleryData;
+    data=await early;
+   }else{
+    const response=await fetch('/api/search-pilot?mode=gallery&keys='+encodeURIComponent(row.key),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)])});
+    if(!response.ok)throw Error('unavailable');
+    data=await response.json();
+   }
+   const listing=data?.results?.find(x=>x.ListingId===row.mls&&x.ListingKey===row.key);
    if(thisRequest!==requestNumber)return;
    if(!listing||listing.StandardStatus!=='Active'||listing.InternetEntireListingDisplayYN===false||listing.PropertyType!==row.kind||(completedOnly&&row.kind!=='Land'&&listing.General_sp_Description_co_Construction!=='Completed'))throw Error('unavailable');
    if(row.initial&&acceptInitial&&!acceptInitial(listing))throw Error('unavailable');
