@@ -109,7 +109,7 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
   }catch{clear('We cannot confirm current availability right now. Reload to try again, ask Don for a shortlist, or use the full MLS search.');}
   finally{busy=false;}
  }
- // A server-checked listing can render while the normal inventory check runs.
+ // Only direct links to a server-checked listing get a head start.
  // If the hint is absent or mismatched, use the existing snapshot-first flow.
  const hint=document.querySelector('link[data-bir-gallery]');
  const requested=new URL(location.href).searchParams.get('property');
@@ -118,7 +118,12 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
   const title=grid.querySelector(`[data-mls="${requested}"] h3 a`);
   if(title&&/^\d{1,40}$/.test(key))details.update([{key,mls:requested,kind:hint.dataset.kind,name:title.textContent,initial:true}]);
  }
- if(!simpleListings)restoreCollectionFilters(controls);dependencies();form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('change',event=>{dependencies();if(['ov-kind','ov-golf'].includes(event.target.id)){locations.reset();}else locations.change(event.target);limit=12;render();});form.addEventListener('reset',()=>setTimeout(()=>{dependencies();locations.reset();limit=12;render();},0));more.addEventListener('click',()=>{limit+=12;render();});void refresh();setInterval(()=>{if(!document.hidden)void refresh();},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+ if(!simpleListings)restoreCollectionFilters(controls);dependencies();form.addEventListener('submit',e=>e.preventDefault());form.addEventListener('change',event=>{dependencies();if(['ov-kind','ov-golf'].includes(event.target.id)){locations.reset();}else locations.change(event.target);limit=12;render();});form.addEventListener('reset',()=>setTimeout(()=>{dependencies();locations.reset();limit=12;render();},0));more.addEventListener('click',()=>{limit+=12;render();});
+ // Keep timed and visibility checks independent of the first image. The
+ // older module can still serve this page if a cache is mid-deployment.
+ if(details.isOpen()&&details.afterFirstPhoto)details.afterFirstPhoto(refresh);
+ else void refresh();
+ setInterval(()=>{if(!document.hidden)void refresh();},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
  const lead=document.getElementById('property-shortlist');
  // Some community guides use the shared inquiry dialog instead of an inline form.
  if(lead){const button=lead.querySelector('button[type="submit"]'),message=lead.querySelector('.buyer-form-status');

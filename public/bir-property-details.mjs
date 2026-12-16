@@ -31,6 +31,21 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   dialog.addEventListener('click',event=>{if(event.target===dialog)close();});
   dialog.addEventListener('keydown',event=>{if(!photos.length||/INPUT|TEXTAREA|SELECT/.test(event.target.tagName))return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();showPhoto(photoIndex+(event.key==='ArrowLeft'?-1:1));}});
  }
+ // On a verified direct visit the main image gets the first use of the
+ // connection. A slow or missing image must never block the results list.
+ let firstDone,firstDeadline;
+ function afterFirstPhoto(callback){
+  if(!isOpen()||firstDone)return callback();
+  firstDone=callback;
+  firstDeadline=setTimeout(finishFirst,3500);
+ }
+ function finishFirst(){
+  if(!firstDone)return;
+  clearTimeout(firstDeadline);
+  const done=firstDone;firstDone=null;
+  void done();
+  if(isOpen()&&photos.length)setupThumbs();
+ }
  let photoTimer,thumbObserver;
  function stopThumbs(){
   thumbObserver?.disconnect();
@@ -65,7 +80,7 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
  }
  function dismiss(){
   stopThumbs();resetPhoto();
-  requestNumber++;controller?.abort();active='';pending='';photos=[];
+  requestNumber++;controller?.abort();active='';pending='';photos=[];finishFirst();
   if(!isOpen())return;
   dialog.close();document.body.style.overflow=overflowBefore;window.scrollTo({top:scrollBefore,behavior:'instant'});
   const target=origin?.isConnected?origin:document.querySelector(`[data-property-details="${origin?.dataset?.homeDetails||''}"]`);
@@ -99,11 +114,11 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
    retry.hidden=false;
   },10000);
   img.onload=()=>{
-   resetPhoto();img.style.visibility='visible';status.hidden=true;message.textContent='';
+   resetPhoto();img.style.visibility='visible';status.hidden=true;message.textContent='';finishFirst();
   };
   img.onerror=()=>{
    resetPhoto();status.classList.remove('cd-waiting');
-   message.textContent=`Photo ${position} couldn’t load.`;retry.hidden=false;
+   message.textContent=`Photo ${position} couldn’t load.`;retry.hidden=false;finishFirst();
   };
   img.src=photo.url;
   dialog.querySelector('.cd-photo-count').textContent=`Photo ${photoIndex+1} of ${photos.length}`;
@@ -122,7 +137,7 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   const gallery=photos.length?`<section class="cd-gallery" aria-label="Property photos"><div class="cd-photo-stage"><img class="cd-main-photo" alt="" width="1200" height="800"><div class="cd-progress" hidden><span role="status"></span><button type="button" class="cd-retry" hidden>Retry photo</button></div></div><div class="cd-photo-controls"><button type="button" class="cd-previous" aria-label="Previous property photo" ${photos.length<2?'disabled':''}>← Previous</button><span class="cd-photo-count" aria-live="polite"></span><button type="button" class="cd-next" aria-label="Next property photo" ${photos.length<2?'disabled':''}>Next →</button></div><p class="cd-caption"></p><div class="cd-thumbs" aria-label="Choose a property photo">${photos.map((p,i)=>`<button type="button" data-photo="${i}" aria-label="View photo ${i+1}" aria-current="false"><img data-index="${i}" alt="" width="96" height="64" loading="lazy" decoding="async" fetchpriority="low"></button>`).join('')}</div></section>`:'<p>Ask Don for current property photos.</p>';
   const remarks=privateAddress?'':String(listing.PublicRemarks||'');
   dialog.querySelector('#cd-body').innerHTML=`<p class="cd-price">${esc(money(listing.ListPrice))}</p><p class="cd-location">${privateAddress?'Address available on request':esc(listing.UnparsedAddress||listing.City||'')}</p><ul class="cd-facts">${facts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${gallery}${remarks?`<section class="cd-description"><h3>Listing description</h3><p>${esc(remarks)}</p></section>`:''}${inquiry(row,title)}<p class="cd-disclosure">MLS ${esc(row.mls)} · Listing office: ${esc(listing.ListOfficeName||'MLS BCS participant')}<br>Listing details and description supplied by the listing office through MLS BCS. Information is deemed reliable but not guaranteed. Prices and availability may change; confirm details with Don.</p>`;
-  if(photos.length){dialog.querySelector('.cd-retry').addEventListener('click',()=>showPhoto(photoIndex));showPhoto(0);setupThumbs();dialog.querySelector('.cd-previous').addEventListener('click',()=>showPhoto(photoIndex-1));dialog.querySelector('.cd-next').addEventListener('click',()=>showPhoto(photoIndex+1));for(const button of dialog.querySelectorAll('[data-photo]'))button.addEventListener('click',()=>showPhoto(Number(button.dataset.photo)));}
+  if(photos.length){dialog.querySelector('.cd-retry').addEventListener('click',()=>showPhoto(photoIndex));showPhoto(0);if(!firstDone)setupThumbs();dialog.querySelector('.cd-previous').addEventListener('click',()=>showPhoto(photoIndex-1));dialog.querySelector('.cd-next').addEventListener('click',()=>showPhoto(photoIndex+1));for(const button of dialog.querySelectorAll('[data-photo]'))button.addEventListener('click',()=>showPhoto(Number(button.dataset.photo)));}
  }
  async function open(row,push=false){
   create();stopThumbs();resetPhoto();controller?.abort();controller=new AbortController();const thisRequest=++requestNumber;active=row.mls;pending='';
@@ -146,8 +161,10 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
    if(!listing||listing.StandardStatus!=='Active'||listing.InternetEntireListingDisplayYN===false||listing.PropertyType!==row.kind||(completedOnly&&row.kind!=='Land'&&listing.General_sp_Description_co_Construction!=='Completed'))throw Error('unavailable');
    if(row.initial&&acceptInitial&&!acceptInitial(listing))throw Error('unavailable');
    render(row,listing);
+   if(!photos.length)finishFirst();
   }catch{
    if(thisRequest!==requestNumber)return;
+   finishFirst();
    dialog.querySelector('#cd-title').textContent='Current property details';dialog.querySelector('#cd-body').innerHTML=`<p role="status">We cannot confirm this property’s current details right now. Ask Don for an update, or return to your selection.</p>${inquiry(row,'Property MLS '+row.mls)}`;
   }
  }
@@ -161,5 +178,5 @@ export function setupPropertyDetails({completedOnly=false,returnLabel='Back to y
   const row=rows.find(x=>x.mls===link.dataset.propertyDetails);if(!row)return;event.preventDefault();open(row,true);
  });
  window.addEventListener('popstate',sync);
- return {isOpen,update(nextRows){rows=nextRows;if(active&&!rows.some(row=>row.mls===active)){dismiss();}if(!active||pending)sync();}};
+ return {isOpen,afterFirstPhoto,update(nextRows){rows=nextRows;if(active&&!rows.some(row=>row.mls===active)){dismiss();}if(!active||pending)sync();}};
 }
