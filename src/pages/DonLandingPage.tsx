@@ -429,7 +429,11 @@ const DonLandingPage = () => {
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4" style={{ color: '#102f74' }}>
                 {agent.name}
               </h1>
-              <p className="text-xl md:text-2xl mb-6" style={{ color: '#666' }}>{agent.title}</p>
+              <p className="text-xl md:text-2xl mb-2" style={{ color: '#666' }}>{agent.title}</p>
+              <a href="tel:+526241296245" className="inline-flex min-h-12 items-center gap-2 mb-4 text-lg sm:text-xl font-semibold text-[#102f74] underline underline-offset-4 hover:text-[#146655]">
+                <Phone aria-hidden="true" className="h-5 w-5 shrink-0" />
+                Cell +52 624 129 6245
+              </a>
               <p className="text-lg mb-8 max-w-xl mx-auto lg:mx-0" style={{ color: '#666' }}>
                 Specializing in {agent.specialization}
               </p>
