@@ -96,7 +96,7 @@
         a.dataset.birInquiry = '';
         a.dataset.birInquiryContext = u.searchParams.get('subject') || a.closest('article,.card,dialog')?.querySelector('h2,h3')?.textContent || '';
         a.href = '#bir-inquiry'; a.textContent = 'Send an inquiry'; a.removeAttribute('target'); a.removeAttribute('title');
-      } else if (u.protocol === 'tel:' && ownPhone.test(u.pathname.replace(/\D/g,'')) && !a.closest('form')) {
+      } else if (u.protocol === 'tel:' && ownPhone.test(u.pathname.replace(/\D/g,'')) && !a.closest('form') && !(a.hasAttribute('data-bir-broker-cell') && u.href === phoneHref)) {
         a.href = whatsapp; a.textContent = 'WhatsApp'; a.target = '_blank'; a.rel = 'noopener'; a.removeAttribute('title');
       }
     });

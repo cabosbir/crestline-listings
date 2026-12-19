@@ -430,7 +430,7 @@ const DonLandingPage = () => {
                 {agent.name}
               </h1>
               <p className="text-xl md:text-2xl mb-2" style={{ color: '#666' }}>{agent.title}</p>
-              <a href="tel:+526241296245" className="inline-flex min-h-12 items-center gap-2 mb-4 text-lg sm:text-xl font-semibold text-[#102f74] underline underline-offset-4 hover:text-[#146655]">
+              <a data-bir-broker-cell="" href="tel:+526241296245" className="inline-flex min-h-12 items-center gap-2 mb-4 text-lg sm:text-xl font-semibold text-[#102f74] underline underline-offset-4 hover:text-[#146655]">
                 <Phone aria-hidden="true" className="h-5 w-5 shrink-0" />
                 Cell +52 624 129 6245
               </a>
