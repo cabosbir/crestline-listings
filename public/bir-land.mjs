@@ -62,7 +62,7 @@ if(typeof document!=='undefined'){
     try{const started=performance.now();
       const response=await fetch('/api/search-pilot?mode=snapshot',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error();const data=await response.json();const serverNow=snapshotResponseTime(response.headers,performance.now()-started),inventoryAge=serverNow-Date.parse(data.fetchedAt);rows=eligibleLand(data,serverNow);locations.refresh();
       checkedAt=new Date(data.fetchedAt).toLocaleString('en-US',{timeZone:'America/Mazatlan',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time';
-      if(inventoryAge>=300000)checkedAt+=' (update delayed; confirm availability with Don)';render();clearTimeout(expiry);
+      if(inventoryAge>=1800000)checkedAt+=' (checked 30 minutes ago or more, please confirm availability with Don)';render();clearTimeout(expiry);
       expiry=setTimeout(()=>clear('This availability check has expired. Reload to check again, or ask Don for current options.'),Math.max(0,3600000-(inventoryAge)));
     }catch{clear('We cannot confirm current land availability right now. Reload to try again, ask Don for a shortlist, or use the complete MLS search.');}finally{busy=false;}
   }

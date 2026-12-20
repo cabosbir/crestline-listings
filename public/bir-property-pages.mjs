@@ -99,11 +99,11 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
    const data=await response.json(),serverNow=snapshotResponseTime(response.headers,performance.now()-started);
    rows=currentRows(data,config,serverNow);
    const inventoryAge=serverNow-Date.parse(data.fetchedAt);
-   if(marketSummary)marketSummary.innerHTML=cascadasMarketSummary(rows,data.fetchedAt,inventoryAge>=300000);
+   if(marketSummary)marketSummary.innerHTML=cascadasMarketSummary(rows,data.fetchedAt,inventoryAge>=1800000);
    if(comparison)comparison.innerHTML=cascadasComparison(filterRows(rows,{sort:'price-asc'}),floorPlans);
    locations.refresh();
    checked=new Date(data.fetchedAt).toLocaleString('en-US',{timeZone:'America/Mazatlan',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time';
-   if(inventoryAge>=300000)checked+=' (update delayed; confirm with Don)';
+   if(inventoryAge>=1800000)checked+=' (checked 30 minutes ago or more, please confirm availability with Don)';
    render();clearTimeout(expiry);
    expiry=setTimeout(()=>clear('This availability check has expired. Reload for current listings or ask Don for an update.'),Math.max(0,3600000-inventoryAge));
   }catch{clear('We cannot confirm current availability right now. Reload to try again, ask Don for a shortlist, or use the full MLS search.');}

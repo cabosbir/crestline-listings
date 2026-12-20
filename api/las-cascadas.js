@@ -65,7 +65,7 @@ export function renderListings(template,data,now=Date.now(),req){
  if(data){
   rows=select.filterRows(select.currentRows(data,config,now),{sort:config.simpleListings?'price-asc':'price-desc'});
   const checked=new Date(data.fetchedAt).toLocaleString(spanish?'es-MX':'en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  const delayed=now-Date.parse(data.fetchedAt)>=300000?(spanish?' Actualización retrasada; confirma la disponibilidad y los precios con Don.':' Update delayed; confirm current availability and prices with Don.') : '';
+  const delayed=now-Date.parse(data.fetchedAt)>=1800000?(spanish?' La última consulta fue hace 30 minutos o más. Confirma los precios y la disponibilidad con Don.':' Listings were last checked at least 30 minutes ago. Please confirm prices and availability with Don.') : '';
   const count=spanish?`${rows.length} ${rows.length===1?'propiedad disponible':'propiedades disponibles'}`:`${rows.length} available ${isCascadas?(rows.length===1?'condo':'condos'):(rows.length===1?'property':'properties')}`;
   status=`${count} · ${spanish?'Disponibilidad consultada':'Availability checked'} <time datetime="${new Date(data.fetchedAt).toISOString()}">${checked} ${spanish?'hora de Cabo':'Cabo time'}</time>.${delayed}`;
   headers=snapshotCacheHeaders(data,false,()=>now);
@@ -86,7 +86,7 @@ export function renderListings(template,data,now=Date.now(),req){
    html=html.replace('</title>',()=>'</title>'+hint+earlyPhoto+guideModules);
   }
  }
- if(isCascadas)html=html.replace('<!--BIR_CASCADAS_MARKET-->',()=>cascadasMarketSummary(data?rows:null,data?.fetchedAt,data?now-Date.parse(data.fetchedAt)>=300000:false));
+ if(isCascadas)html=html.replace('<!--BIR_CASCADAS_MARKET-->',()=>cascadasMarketSummary(data?rows:null,data?.fetchedAt,data?now-Date.parse(data.fetchedAt)>=1800000:false));
  if(isCascadas)html=html.replace('<!--BIR_CASCADAS_COMPARISON-->',()=>cascadasComparison(data?rows:null,cascadasPlanLinks(template)));
  if(data&&rows.length===0)html=html.replace(/<p\b(?=[^>]*\bid="ov-empty")[^>]*>[\s\S]*?<\/p>/,element=>element.replace(/\s+hidden(?:="[^"]*")?/, '').replace('></p>', '>'+noListings+'</p>'));
  if(!data||rows.length>0)html=html.replace(/(<p\b(?=[^>]*\bid="ov-empty")[^>]*>)[\s\S]*?<\/p>/,'$1</p>');

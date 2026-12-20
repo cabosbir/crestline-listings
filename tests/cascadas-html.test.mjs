@@ -46,8 +46,9 @@ test('a verified zero result differs from a feed failure and neither shows old p
 });
 test('HTML caching is bounded by original snapshot age, delayed data is marked and not cached',()=>{
  const fresh=renderListings(template,snapshot(),now);assert.match(fresh.headers['Vercel-CDN-Cache-Control'],/s-maxage=90, stale-while-revalidate=180/);
- const delayed=renderListings(template,snapshot(undefined,300000),now);
- assert.match(delayed.html,/Update delayed; confirm/);assert.equal(delayed.headers['Vercel-CDN-Cache-Control'],'no-store');
+ for(const age of [300000,600000,660000,900000,1799999]) assert.doesNotMatch(renderListings(template,snapshot(undefined,age),now).html,/Update delayed|at least 30 minutes ago/);
+ const delayed=renderListings(template,snapshot(undefined,1800000),now);
+ assert.match(delayed.html,/at least 30 minutes ago/);assert.equal(delayed.headers['Vercel-CDN-Cache-Control'],'no-store');
 });
 test('handler serves the full guide during outages, handles HEAD and rejects writes without loading MLS',async()=>{
  let calls=0;const handler=createHandler({template:async()=>template,now:()=>now,load:async()=>{calls++;throw Error('private provider diagnostic');}});
