@@ -71,7 +71,7 @@ if(typeof document!=='undefined'&&document.getElementById('bir-page-config')){
    const inventoryAge=serverNow-Date.parse(data.fetchedAt);
    locations.refresh();
    checked=new Date(data.fetchedAt).toLocaleString('es-MX',{timeZone:'America/Mazatlan',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' (hora de Cabo)';
-   if(inventoryAge>=300000)checked+=' (actualización demorada; confirma con Don)';
+   if(inventoryAge>=1800000)checked+=' (hace 30 minutos o más, confirma la disponibilidad con Don)';
    render();clearTimeout(expiry);
    expiry=setTimeout(()=>clear('Esta consulta de disponibilidad venció. Recarga la página o pide información actualizada a Don.'),Math.max(0,3600000-inventoryAge));
   }catch{clear('No podemos confirmar la disponibilidad en este momento. Recarga la página, pide opciones a Don o utiliza la búsqueda completa del MLS.');}

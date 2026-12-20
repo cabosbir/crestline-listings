@@ -61,7 +61,7 @@ export function todosSantosInventorySummary(data,now=Date.now()){
   return '<tr><th scope="row"><a href="/'+path+'#ov-status">'+label+'</a></th><td>'+rows.length+'</td><td>'+range+(missing?' ('+missing+' price'+(missing===1?'':'s')+' on request)':'')+'</td></tr>';
  }).join('');
  const stamp=new Date(data.fetchedAt),checked=stamp.toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
- const delayed=now-stamp.getTime()>=300000?' Update delayed; confirm availability and prices with Don.':'';
+ const delayed=now-stamp.getTime()>=1800000?' Listings were last checked at least 30 minutes ago. Please confirm prices and availability with Don.':'';
  return {completed,full,html:'<aside class="todos-santos-inventory" aria-labelledby="todos-santos-inventory-title"><h3 id="todos-santos-inventory-title">Current Todos Santos property choices</h3><p>Active public MLS listings in the MLS communities Todos Santos and Todos Santos North, with no price or bedroom limits.</p><table><caption>Todos Santos + Todos Santos North collections · all views</caption><thead><tr><th scope="col">Property type</th><th scope="col">Listings</th><th scope="col">Asking prices · USD</th></tr></thead><tbody>'+table+'</tbody></table><p><strong>Full Todos Santos + Todos Santos North MLS: '+all.length.toLocaleString('en-US')+' active public listings across all property types, including '+full.length.toLocaleString('en-US')+' homes, condos and lots.</strong> This search covers the same two MLS communities and includes preconstruction and other construction stages. The collections above show completed residences and land only.</p><p class="buyer-note">Availability checked <time datetime="'+stamp.toISOString()+'">'+checked+' Cabo time</time>.'+delayed+' Counts refresh from the MLS; asking prices and availability can change. Private and off-market listings are not included.</p></aside>'};
 }
 export function renderTodosSantosGuide(template,data,now=Date.now()){
@@ -74,7 +74,7 @@ export function renderTodosSantosGuide(template,data,now=Date.now()){
  if(data){
   const stamp=new Date(data.fetchedAt);
   const checked=stamp.toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  const delayed=now-stamp.getTime()>=300000?' Update delayed; confirm current availability and prices with Don.':'';
+  const delayed=now-stamp.getTime()>=1800000?' Listings were last checked at least 30 minutes ago. Please confirm prices and availability with Don.':'';
   budgetOnly=budgetOnly.replace('Counts and examples use the MLS availability check above and refresh together.','Availability checked <time datetime="'+stamp.toISOString()+'">'+checked+' Cabo time</time>.'+delayed+' Counts and examples refresh together.');
  }else budgetOnly=budgetOnly.replace('Counts and examples use the MLS availability check above and refresh together.','Current counts and examples cannot be confirmed.');
  return {html:template.replace('<!--BIR_TODOS_SANTOS_INVENTORY-->',()=>summary).replace('<!--BIR_TODOS_SANTOS_BUDGETS-->',()=>budgetOnly),headers,rows};

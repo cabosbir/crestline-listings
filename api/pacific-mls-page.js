@@ -32,7 +32,7 @@ export function renderPacificMlsPage(template,data,now=Date.now(),req={}){
   rows=regionalPageRows(data,query,now);pages=Math.max(1,Math.ceil(rows.length/pageSize));invalidPage ||= page>pages;page=Math.min(page,pages);
   const first=(page-1)*pageSize,visible=rows.slice(first,first+pageSize),checked=new Date(data.fetchedAt);
   count=rows.length.toLocaleString('en-US')+' matching properties'+(rows.length?' · Showing '+(first+1)+'–'+(first+visible.length):'');
-  timestamp='Availability checked <time datetime="'+checked.toISOString()+'">'+checked.toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time</time>.'+(now-checked.getTime()>=300000?' Update delayed; confirm current prices and availability with BIR.':'');
+  timestamp='Availability checked <time datetime="'+checked.toISOString()+'">'+checked.toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time</time>.'+(now-checked.getTime()>=1800000?' Listings were last checked at least 30 minutes ago. Please confirm prices and availability with BIR.':'');
   coverage='<strong>'+regionalRows(data.results).length.toLocaleString('en-US')+' active public listings across Cerritos/Pescadero, Todos Santos and Todos Santos North.</strong> '+timestamp+' Private and off-market listings are outside the public search.';
   cards=visible.map(listingCard).join('');
   pager=pagination(query,page,pages);

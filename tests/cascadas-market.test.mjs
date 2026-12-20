@@ -37,7 +37,8 @@ test('verified empty inventory and feed failure do not reuse prices or make the 
 });
 
 test('delayed prices are labelled and expired snapshots fall back without hero prices',async()=>{
- assert.match(summary(renderListings(template,snapshot([listing(1)],300000),now).html),/Update delayed/);
+ assert.doesNotMatch(summary(renderListings(template,snapshot([listing(1)],1799999),now).html),/Update delayed/);
+ assert.match(summary(renderListings(template,snapshot([listing(1)],1800000),now).html),/Update delayed/);
  const handler=createHandler({template:async()=>template,now:()=>now,load:async()=>snapshot([listing(1)],3600000)});
  const res={setHeader(){},status(){return this;},send(html){this.html=html;return this;}};
  await handler({method:'GET'},res);

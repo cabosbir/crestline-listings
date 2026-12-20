@@ -26,8 +26,10 @@ test('missing prices do not become zero-priced properties; delayed data is label
  const s=cerritosInventorySummary(data([row(1,{ListPrice:0}),row(2,{ListPrice:null}),row(3,{ListPrice:450000}),row(4,{ListPrice:600000})]),now);
  assert.match(s.html,/\$450,000–\$600,000 \(2 prices on request\)/);
  assert.doesNotMatch(s.html,/\$0\b/);
- const delayed=cerritosInventorySummary({...data([]),fetchedAt:new Date(now-600000).toISOString()},now);
- assert.match(delayed.html,/Update delayed/);
+ const normal=cerritosInventorySummary({...data([]),fetchedAt:new Date(now-1799999).toISOString()},now);
+ assert.doesNotMatch(normal.html,/Update delayed|at least 30 minutes ago/);
+ const delayed=cerritosInventorySummary({...data([]),fetchedAt:new Date(now-1800000).toISOString()},now);
+ assert.match(delayed.html,/at least 30 minutes ago/);
 });
 test('previews select one eligible example of each type and update prices from the snapshot',()=>{
  const d=data([row(4787,{ListPrice:430000,UnparsedAddress:'Seaside <401>'}),row(3880,{PropertyType:'Houses',ListPrice:480000}),row(4385,{PropertyType:'Land',ListPrice:109000,General_sp_Description_co_Lot_sp_M2:1450}),row(20,{PropertyType:'Houses',General_sp_Description_co_Construction:'Pre-Construction'}),row(21,{PropertyType:'Land',InternetEntireListingDisplayYN:false})]);
