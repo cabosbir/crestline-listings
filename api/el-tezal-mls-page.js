@@ -27,13 +27,13 @@ export function renderElTezalMlsPage(template,data,now=Date.now(),req={}){
  const query=req.query||{};
  let invalidPage=query.page!==undefined&&(typeof query.page!=='string'||! /^[1-9]\d{0,5}$/.test(query.page));
  let rows=[],page=requestedPage(query),pages=1,count='We cannot confirm current availability right now. Please try again shortly or ask BIR for help.',timestamp='',cards='',pager='';
- let coverage='El Tezal East, West and OceanSide. All publicly available property types are included. Private and off-market listings are outside this search.';
+ let coverage='El Tezal East, West and OceanSide. All available property types are included.';
  if(data){
   rows=regionalPageRows(data,query,now);pages=Math.max(1,Math.ceil(rows.length/pageSize));invalidPage ||= page>pages;page=Math.min(page,pages);
   const first=(page-1)*pageSize,visible=rows.slice(first,first+pageSize),checked=new Date(data.fetchedAt);
   count=rows.length.toLocaleString('en-US')+' matching properties'+(rows.length?' · Showing '+(first+1)+'–'+(first+visible.length):'');
   timestamp='Availability checked <time datetime="'+checked.toISOString()+'">'+checked.toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time</time>.'+(now-checked.getTime()>=1800000?' Listings were last checked at least 30 minutes ago. Please confirm prices and availability with BIR.':'');
-  coverage='<strong>'+regionalRows(data.results).length.toLocaleString('en-US')+' active public listings across El Tezal East, West and OceanSide.</strong> '+timestamp+' Private and off-market listings are outside the public search.';
+  coverage='<strong>'+regionalRows(data.results).length.toLocaleString('en-US')+' active MLS listings across El Tezal East, West and OceanSide.</strong> '+timestamp;
   cards=visible.map(listingCard).join('');
   pager=pagination(query,page,pages);
  }
