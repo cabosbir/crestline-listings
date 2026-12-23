@@ -241,6 +241,7 @@ Disallow: /
 User-agent: Google-Extended
 # Exact public pages and selected BIR educational media only.
 Allow: /$
+Allow: /los-cabos-mls.html$
 Allow: /property-guides.html$
 Allow: /explore-baja-california-sur-mls-map.html$
 Allow: /property-search.html$
