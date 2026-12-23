@@ -19,7 +19,8 @@ const { html, head } = renderHomepage();
 const shell = await readFile('dist/index.html', 'utf8');
 assert(shell.includes('<div id="root"></div>'), 'Expected an empty SPA shell');
 assert(html.includes('Search Cabo MLS'), 'The primary MLS link must be readable');
-assert(html.includes('full active public MLS BCS inventory without signing up'), 'MLS coverage must be readable');
+assert(html.includes('same full active MLS BCS inventory that Los Cabos real estate brokers use'), 'MLS coverage must be readable');
+assert(html.includes('href="/property-search.html">Search the full Los Cabos MLS</a>'), 'Full MLS link must be direct and unfiltered');
 assert.equal((html.match(/<h1\b/g) || []).length, 1, 'Expected one homepage heading');
 
 // Only replace metadata owned by the same Helmet instance; preserve everything else.

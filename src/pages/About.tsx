@@ -386,7 +386,7 @@ const About = () => {
             <h2 className="text-3xl font-bold mb-5">Explore first. Talk when you're ready.</h2>
             <div className="space-y-4 text-lg text-muted-foreground leading-relaxed">
               <p>Some buyers know exactly what they want. Others spend weeks or months learning about Cabo before they are ready to speak with an agent. Both are welcome here.</p>
-              <p>Our MLS search lets you explore public listings, use the map, save up to 50 favorites in your browser, and compare up to three properties. No signup is required. Your favorites stay in that browser unless its data is cleared.</p>
+              <p>Our <a className="underline underline-offset-4" href="/property-search.html">full Los Cabos MLS search</a> lets you explore the same active MLS BCS inventory that local brokers use. Browse the map, save up to 50 favorites in your browser and compare up to three properties. No signup is required. Your favorites stay in that browser unless its data is cleared.</p>
               <p>When you want advice, our team is here to help you understand the choices. Searching should be useful and comfortable, without pressure to take the next step.</p>
             </div>
             <Button asChild size="lg" className="mt-6"><a href="/property-search.html">Search Cabo MLS</a></Button>

@@ -163,7 +163,7 @@ function openShare(p){
  const list=Array.isArray(p)?p:[p],multiple=Array.isArray(p);p=list[0];
  shareDialog.replaceChildren();const heading=document.createElement('div');heading.className='saved-heading';const title=document.createElement('h2');title.textContent=multiple?'Share saved favorites':'Share this listing';const close=document.createElement('button');close.textContent='Close';close.onclick=()=>shareDialog.close();heading.append(title,close);
  const text=document.createElement('p');text.textContent=multiple?list.length+' saved favorites':(p.UnparsedAddress||'Property')+' · MLS '+p.ListingId;
- const note=document.createElement('p');note.textContent='Share with a friend, spouse or your agent. No account is needed to view the link. Only listings still in the public inventory will appear. This shares your current selection, not future changes to your favorites.';
+ const note=document.createElement('p');note.textContent='Share with a friend, spouse or your agent. No account is needed to view the link. Only listings still active in this search will appear. This shares your current selection, not future changes to your favorites.';
  const url=multiple?favoritesLink(list):propertyLink(p),subject=multiple?'My BIR saved favorites':'BIR property: MLS '+p.ListingId,body=list.map(x=>(x.UnparsedAddress||'Property')+' · MLS '+x.ListingId).join('\n')+'\n'+url;
  const field=document.createElement('input');field.readOnly=true;field.value=url;field.setAttribute('aria-label','Listing link');field.style.cssText='box-sizing:border-box;width:100%;padding:12px;font:inherit';
  const actions=document.createElement('div');actions.className='listing-share-actions';const status=document.createElement('p');status.setAttribute('role','status');
@@ -205,7 +205,7 @@ function renderSaved(){
  for(const saved of savedProperties){
   const row=rows.find(p=>String(p.ListingKey)===saved.key),card=document.createElement('article');card.className='saved-item';
   if(row){const title=document.createElement('h3');title.textContent=row.UnparsedAddress||'Property';const facts=document.createElement('p');facts.textContent=`${money(row.ListPrice)} · ${row.PropertyType} · MLS ${row.ListingId}`;const open=document.createElement('button');open.textContent='View property';open.onclick=()=>{savedDialog.close();openListing({...row,...detailsCache.get(row.ListingKey)});};card.append(title,facts,open);}
-  else{const text=document.createElement('p');text.textContent=ready?`MLS ${saved.mls}: no longer in the current public search. Contact Don to check its status.`:`MLS ${saved.mls}: current availability has not loaded yet.`;card.append(text);}
+  else{const text=document.createElement('p');text.textContent=ready?`MLS ${saved.mls}: no longer in the current MLS search. Contact Don to check its status.`:`MLS ${saved.mls}: current availability has not loaded yet.`;card.append(text);}
   if(row){const label=document.createElement('label'),check=document.createElement('input');label.className='compare-choice';check.type='checkbox';check.checked=compareKeys.includes(saved.key);check.disabled=compareKeys.length===3&&!check.checked;check.setAttribute('aria-label',`Compare MLS ${saved.mls}`);check.onchange=()=>{compareKeys=check.checked?[...compareKeys,saved.key]:compareKeys.filter(key=>key!==saved.key);renderSaved();};label.append(check,document.createTextNode('Compare'));card.append(label);}
   const remove=document.createElement('button');remove.textContent='Remove from saved';remove.onclick=()=>toggleSaved({ListingKey:saved.key,ListingId:saved.mls});card.append(remove);if(row)card.append(sharingActions(row));savedDialog.append(card);
  }
@@ -439,7 +439,7 @@ try{
  controls.forEach(el=>el.disabled=false);amenityUI.sync();void amenityUI.load();
  const region=regionalRows(rows);
  options('construction',[...new Set(region.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),filters.construction);options('PropertyType',[...new Set(region.map(p=>p.PropertyType).filter(Boolean))].sort(),initialType);primaryView.setOptions([...new Set(region.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();primaryView.sync();
- $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${region.length.toLocaleString()} regional public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
+ $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${region.length.toLocaleString()} regional active MLS listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
  $('timestamp').dataset.loadingMethod=loadingMethod;
  if(age>=1800000)$('timestamp').textContent+=' Listings were last checked at least 30 minutes ago. You can keep searching. Reload for updates or ask BIR to confirm prices and availability.';
  if(window.L){map=L.map('map',{zoomControl:false}).setView([23.38,-110.19],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);L.control.zoom({position:'topright'}).addTo(map);layer=L.layerGroup().addTo(map);map.on('zoomend',renderMap);}
@@ -452,7 +452,7 @@ try{
   const heading=document.createElement('h2');heading.textContent='Properties from your alert';
   const message=document.createElement('p');message.textContent=validAlert?'Showing '+matches.length+' currently available properties from the '+alertIds.length+' listings in your email. Only listings from that alert are included.':'This alert link is incomplete or invalid. Please open the original link in your email.';
   note.append(heading,message);
-  if(validAlert){const available=new Set(matches.map(p=>p.ListingId));const missing=alertIds.filter(id=>!available.has(id));if(missing.length){const unavailable=document.createElement('p');unavailable.textContent='No longer in the public active inventory: MLS '+missing.join(', ')+'. Ask your BIR agent for the latest status.';note.append(unavailable);}}
+  if(validAlert){const available=new Set(matches.map(p=>p.ListingId));const missing=alertIds.filter(id=>!available.has(id));if(missing.length){const unavailable=document.createElement('p');unavailable.textContent='No longer listed as active in this search: MLS '+missing.join(', ')+'. Ask your BIR agent for the latest status.';note.append(unavailable);}}
   $('count').closest('main').prepend(note);note.scrollIntoView({block:'start'});
  }
  const entry=new URLSearchParams(location.search),requestedMLS=entry.get('mls');
@@ -460,7 +460,7 @@ try{
  if(requestedMLS&&/^[\d-]{3,20}$/.test(requestedMLS)){
   const listing=rows.find(row=>row.ListingId===requestedMLS);
   if(listing)openListing({...listing,...detailsCache.get(listing.ListingKey)});
-  else $('message').textContent='This property is no longer in the current public active inventory. You can explore other listings below.';
+  else $('message').textContent='This property no longer appears in the active MLS listings. You can explore other listings below.';
   if(entry.get('from')==='price-reductions'){
    const returnLink=document.createElement('a');returnLink.href='/#price-reductions';returnLink.textContent='Back to price reductions';returnLink.style.cssText='display:inline-block;padding:10px 14px;border:2px solid #b45309;border-radius:6px;background:#fff7ed;color:#78350f;font-weight:700;margin:8px 0';
    if(listing)listingDialog.querySelector('.gallery-heading').append(returnLink);
