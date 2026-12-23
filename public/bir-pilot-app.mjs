@@ -448,6 +448,8 @@ try{
  if(!response.ok)throw new Error(data.error||'The property search is temporarily unavailable.');
  const age=snapshotResponseTime(response.headers,performance.now()-snapshotStarted)-Date.parse(data.fetchedAt);
  if(data.complete!==true||!Array.isArray(data.results)||data.results.length!==data.total||new Set(data.results.map(p=>p.ListingKey)).size!==data.total||!Number.isFinite(age)||age>=3600000||age< -60000)throw new Error('A current complete inventory is not available. Please use standard FLEX search.');
+ const mlsCheck=$('mls-check');
+ if(mlsCheck)mlsCheck.textContent='Last MLS check '+new Date(data.fetchedAt).toLocaleString('en-US',{timeZone:'America/Mazatlan',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' Cabo time.'+(age>=1800000?' Update delayed. Please confirm availability with BIR.':'');
  $('timestamp').dataset.cacheStatus=response.headers.get('x-vercel-cache')||'unknown';
  $('timestamp').dataset.inventorySource=response.headers.get('x-bir-inventory-source')||'unknown';
  rows=data.results;
@@ -456,7 +458,7 @@ try{
  rows=rows.filter(p=>p.StandardStatus==='Active'&&p.InternetEntireListingDisplayYN!==false&&p.PropertyType!=='Reservations Only');
  controls.forEach(el=>el.disabled=false);amenityUI.sync();void amenityUI.load();
  options('construction',[...new Set(rows.map(p=>p.General_sp_Description_co_Construction).filter(Boolean))].sort(),'');syncPropertyTypes();primaryView.setOptions([...new Set(rows.map(p=>p.General_sp_Description_co_Primary_sp_View).filter(value=>value&&!/^select\s+one$/i.test(String(value).trim())))].sort());syncLocations();
- $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${rows.length.toLocaleString()} public active listings checked ${new Date(data.fetchedAt).toLocaleTimeString()}. Reload for updates.`;
+ $('timestamp').textContent=`All filters ready in ${((performance.now()-started)/1000).toFixed(1)} seconds. ${rows.length.toLocaleString()} public active listings. Reload for updates.`;
  $('timestamp').dataset.loadingMethod=loadingMethod;
  if(age>=1800000)$('timestamp').textContent+=' Listings were last checked at least 30 minutes ago. You can keep searching. Reload for updates or ask BIR to confirm prices and availability.';
  if(window.L){map=L.map('map',{zoomControl:false}).setView([23.05,-109.75],9);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);L.control.zoom({position:'topright'}).addTo(map);layer=L.layerGroup().addTo(map);map.on('zoomend',renderMap);}
@@ -482,7 +484,7 @@ try{
    else $('message').append(document.createElement('br'),returnLink);
   }
  }
-}catch(error){failed=true;alternateSearch.hidden=false;clearTimeout(slowNotice);$('count').textContent='Complete search unavailable';$('timestamp').textContent='Please use standard FLEX search below. Any properties shown here are only the first page.';$('message').textContent=error.message;}
+}catch(error){if($('mls-check'))$('mls-check').textContent='The latest MLS check could not be confirmed.';failed=true;alternateSearch.hidden=false;clearTimeout(slowNotice);$('count').textContent='Complete search unavailable';$('timestamp').textContent='Please use standard FLEX search below. Any properties shown here are only the first page.';$('message').textContent=error.message;}
 
 
 

@@ -69,6 +69,7 @@ const communityGuides = [
 const Index = () => {
   const [featuredProperties, setFeaturedProperties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mlsCheck, setMlsCheck] = useState<{ at: string; delayed: boolean } | null>(null);
   const [featuredError, setFeaturedError] = useState(false);
   const [featuredAttempt, setFeaturedAttempt] = useState(0);
   const [featuredVisible, setFeaturedVisible] = useState(6);
@@ -80,11 +81,13 @@ const Index = () => {
     let live = true;
     setLoading(true);
     setFeaturedError(false);
+    setMlsCheck(null);
     const timer = setTimeout(() => abort.abort(), 15000);
     loadFeaturedListings({
       signal: abort.signal,
-      onRows: rows => {
+      onRows: (rows, at, age) => {
         if (live) {
+          setMlsCheck({ at, delayed: age >= 1800000 });
           setFeaturedProperties(rows);
           setLoading(false);
         }
@@ -155,7 +158,7 @@ const Index = () => {
       </Helmet>
       <Navbar />
       <main id="main-content">
-      <Hero />
+      <Hero checked={mlsCheck} failed={featuredError} />
       <section id="focused-property-searches" aria-labelledby="focused-search-title" className="border-b border-blue-200 bg-blue-50 py-8 sm:py-10">
         <div className="container mx-auto max-w-6xl px-4">
           <h2 id="focused-search-title" className="text-2xl sm:text-3xl font-bold text-blue-950">Find properties by budget, area or lifestyle</h2>

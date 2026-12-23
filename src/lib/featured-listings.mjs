@@ -22,7 +22,7 @@ export async function loadFeaturedListings({signal, onRows, fetcher = fetch, clo
     throw new Error('Incomplete or outdated inventory');
   }
   let rows = data.results.filter(isFeatured);
-  onRows(rows);
+  onRows(rows, data.fetchedAt, age);
   const batches = [];
   for (let i = 0; i < rows.length; i += 24) batches.push(rows.slice(i, i + 24));
   await Promise.allSettled(batches.map(async batch => {
@@ -39,7 +39,7 @@ export async function loadFeaturedListings({signal, onRows, fetcher = fetch, clo
     const current = new Map(result.results.filter(isFeatured).map(row => [row.ListingKey, row]));
     // A successful response is authoritative, including removals from inventory.
     rows = rows.flatMap(row => requested.has(row.ListingKey) ? (current.has(row.ListingKey) ? [current.get(row.ListingKey)] : []) : [row]);
-    onRows(rows);
+    onRows(rows, data.fetchedAt, age);
   }));
   return rows;
 }
