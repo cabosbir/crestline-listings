@@ -159,6 +159,27 @@ const Index = () => {
       <Navbar />
       <main id="main-content">
       <Hero checked={mlsCheck} failed={featuredError} />
+      <section id="cabo-mls-tutorials" aria-labelledby="mls-lessons-title" className="bg-white py-8 sm:py-10">
+        <div className="container mx-auto max-w-6xl px-4">
+          <h2 id="mls-lessons-title" className="text-2xl sm:text-3xl font-bold text-blue-950">Search Cabo MLS like a pro</h2>
+          <p className="mt-2 text-slate-700">Try a free video tutorial or follow the written steps. No signup required.</p>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            <a href="/how-to-use-cabo-mls-search.html" className="group block overflow-hidden rounded-lg border border-blue-200 hover:border-blue-800">
+              <span className="relative block"><img src="/videos/bir-mls-search-guide-20261204.jpg" alt="" loading="lazy" width="640" height="360" className="w-full aspect-video object-cover" /><span className="absolute bottom-2 left-2 rounded bg-blue-950 px-3 py-1 text-sm font-semibold text-white"><span aria-hidden="true">▶ </span>2:38</span></span>
+              <span className="block p-4"><strong className="block text-lg text-blue-950 group-hover:underline">Find a condo in Cascadas</strong><span className="mt-1 block text-slate-700">Narrow your search from Cabo San Lucas to one development in Pedregal.</span></span>
+            </a>
+            <a href="/search-like-a-broker-cabo-condos.html" className="group block overflow-hidden rounded-lg border border-blue-200 hover:border-blue-800">
+              <span className="relative block"><img src="/videos/search-like-a-broker-cabo-condos-20261206.jpg" alt="" loading="lazy" width="640" height="360" className="w-full aspect-video object-cover" /><span className="absolute bottom-2 left-2 rounded bg-blue-950 px-3 py-1 text-sm font-semibold text-white"><span aria-hidden="true">▶ </span>4:58</span></span>
+              <span className="block p-4"><strong className="block text-lg text-blue-950 group-hover:underline">Search like a broker</strong><span className="mt-1 block text-slate-700">See how to compare ocean views with a $500,000 condo budget.</span></span>
+            </a>
+            <a href="/explore-baja-california-sur-mls-map.html" className="group block overflow-hidden rounded-lg border border-blue-200 hover:border-blue-800">
+              <span className="relative block"><img src="/videos/explore-baja-mls-map-20261209.jpg" alt="" loading="lazy" width="640" height="360" className="w-full aspect-video object-cover" /><span className="absolute bottom-2 left-2 rounded bg-blue-950 px-3 py-1 text-sm font-semibold text-white"><span aria-hidden="true">▶ </span>3:20</span></span>
+              <span className="block p-4"><strong className="block text-lg text-blue-950 group-hover:underline">Explore the MLS map</strong><span className="mt-1 block text-slate-700">Use the map to compare zones, communities and individual listings.</span></span>
+            </a>
+          </div>
+          <p className="mt-5 text-slate-700"><a className="font-semibold underline text-blue-900" href="/los-cabos-mls.html">Read the Los Cabos MLS guide →</a> Learn how MLS BCS works and meet Don Weis, BIR’s broker and a founding member of MLS BCS.</p>
+        </div>
+      </section>
       <section id="focused-property-searches" aria-labelledby="focused-search-title" className="border-b border-blue-200 bg-blue-50 py-8 sm:py-10">
         <div className="container mx-auto max-w-6xl px-4">
           <h2 id="focused-search-title" className="text-2xl sm:text-3xl font-bold text-blue-950">Find properties by budget, area or lifestyle</h2>

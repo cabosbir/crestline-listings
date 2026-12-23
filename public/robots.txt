@@ -98,6 +98,7 @@ User-agent: GPTBot
 Disallow: /
 
 User-agent: ChatGPT-User
+Allow: /los-cabos-mls.html$
 Allow: /cerritos-pescadero-todos-santos-mls-search.html
 # Public Mexican bank trust video and its supporting media.
 Allow: /can-americans-buy-property-in-mexico.html
