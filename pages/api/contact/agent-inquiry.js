@@ -20,6 +20,11 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Keep cached links for the retired advisor with the office.
+    if (String(req.body?.agentEmail || '').trim().toLowerCase() === 'edgar@bircabo.com') {
+      const {agentEmail, agentName, agentId, agent, ...officeRequest} = req.body;
+      req.body = officeRequest;
+    }
     const {
       name,
       email,

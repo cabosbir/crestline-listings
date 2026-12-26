@@ -1,3 +1,4 @@
+import { flor } from "../data/florMartinez";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "@/components/Navbar";
@@ -151,20 +152,7 @@ const agents = [
     certifications: ["REALTOR®", "ABR", "SRS", "MLS Member"],
     languages: ["English", "Spanish"]
   },
-  {
-    id: 10,
-    slug: "edgar",
-    name: "Edgar Pacheco",
-    title: "Real Estate Advisor",
-    specialization: "Luxury Properties",
-    image: "/fotos%20de%20agentes/edgar-pacheco.jpg",
-    phone: "+52 612 169 8328",
-    email: "Edgar@bircabo.com",
-    yearsExperience: 1,
-    bio: "Looking to invest in Cabo San Lucas? I'm your insider advantage with analytical precision and real estate expertise.",
-    certifications: ["REALTOR®", "MLS Member"],
-    languages: ["English", "Spanish"]
-  },
+  flor,
   {
     id: 11,
     slug: "fernando-cabrera",

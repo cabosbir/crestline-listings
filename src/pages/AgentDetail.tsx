@@ -1,3 +1,4 @@
+import { flor } from "../data/florMartinez";
 import { useParams, useNavigate, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
@@ -7,8 +8,8 @@ import FloatingContact from "@/components/FloatingContact";
 import { Button } from "@/components/ui/button";
 import { Phone, Mail, Award, Globe, ArrowLeft, Home, ChevronDown } from "lucide-react";
 
-const AgentDetail = () => {
-  const { id } = useParams();
+const AgentDetail = ({ profileId }: { profileId?: string }) => {
+  const { id = profileId } = useParams();
   const navigate = useNavigate();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isCTADropdownOpen, setIsCTADropdownOpen] = useState(false);
@@ -171,20 +172,7 @@ const AgentDetail = () => {
       certifications: ["REALTOR®", "ABR", "SRS", "MLS Member"],
       languages: ["English", "Spanish"]
     },
-    {
-      id: 10,
-      slug: "edgar",
-      name: "Edgar Pacheco",
-      title: "Real Estate Advisor",
-      specialization: "Luxury Properties",
-      image: "/fotos%20de%20agentes/edgar-pacheco.jpg",
-      phone: "+52 612 169 8328",
-      email: "Edgar@bircabo.com",
-      yearsExperience: 1,
-      bio: "Looking to invest in Cabo San Lucas? I'm your insider advantage. With a unique blend of analytical precision and real estate expertise developed under the guidance of industry veteran Bob Van Patten, I transform complex market data into clear, actionable investment opportunities. I've pioneered innovative digital platforms that give my clients unmatched transparency into property values, market trends, and investment potential across Cabo and Baja California Sur. My approach is simple: I empower you with the knowledge, insights, and local connections you need to invest confidently and smart in paradise.",
-      certifications: ["REALTOR®", "MLS Member"],
-      languages: ["English", "Spanish"]
-    }
+    flor
   ];
 
   const agent = agents.find(a => a.id === parseInt(id || "0"));
@@ -223,7 +211,7 @@ const AgentDetail = () => {
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>{agent.name} | Baja International Realty</title>
+        <title>{agent === flor ? `${flor.name} | Cabo San Lucas Sales Manager | BIR` : `${agent.name} | Baja International Realty`}</title>
         <meta name="description" content={`Meet ${agent.name}, ${agent.title} at Baja International Realty. Explore their profile and contact details for real estate guidance in Los Cabos.`} />
         <link rel="canonical" href={canonicalUrl} />
         <meta property="og:url" content={canonicalUrl} />
@@ -363,7 +351,7 @@ const AgentDetail = () => {
                 {/* Bio */}
                 <div className="mb-8">
                   <h2 className="text-3xl font-bold mb-4">About {agent.name.split(' ')[0]}</h2>
-                  <p className="text-lg text-muted-foreground leading-relaxed">
+                  <p className="text-lg text-muted-foreground leading-relaxed whitespace-pre-line">
                     {agent.bio}
                   </p>
                 </div>
@@ -455,10 +443,10 @@ const AgentDetail = () => {
                       size="lg"
                       variant="outline"
                       className="flex-1 border-white text-white hover:bg-white/10"
-                      onClick={() => navigate('/properties')}
+                      onClick={() => agent === flor ? window.location.assign('/property-search.html') : navigate('/properties')}
                     >
                       <Home className="w-4 h-4 mr-2" />
-                      View Properties
+                      {agent === flor ? "Search the full MLS" : "View Properties"}
                     </Button>
                   </div>
                 </div>

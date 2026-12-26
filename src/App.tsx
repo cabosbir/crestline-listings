@@ -23,7 +23,6 @@ const CharlesLandingPage = lazy(() => import("./pages/CharlesLandingPage"));
 const CozbiLandingPage = lazy(() => import("./pages/CozbiLandingPage"));
 const DavidLandingPage = lazy(() => import("./pages/DavidLandingPage"));
 const DonLandingPage = lazy(() => import("./pages/DonLandingPage"));
-const EdgarLandingPage = lazy(() => import("./pages/EdgarLandingPage"));
 const ErikaLandingPage = lazy(() => import("./pages/ErikaLandingPage"));
 const ErikaGracianoLandingPage = lazy(() => import("./pages/ErikaGracianoLandingPage"));
 const FernandoLandingPage = lazy(() => import("./pages/FernandoLandingPage"));
@@ -87,6 +86,8 @@ export const AppContent = ({ helmetContext }: { helmetContext?: { helmet?: Helme
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/team" element={<Team />} />
+          <Route path="/team/10" element={<Navigate to="/team" replace />} />
+          <Route path="/team/18" element={<Navigate to="/flor" replace />} />
           <Route path="/team/:id" element={<AgentDetail />} />
           <Route path="/idx-search" element={<IDXSearch />} />
 
@@ -115,7 +116,8 @@ export const AppContent = ({ helmetContext }: { helmetContext?: { helmet?: Helme
           <Route path="/cozbi" element={<CozbiLandingPage />} />
           <Route path="/david" element={<DavidLandingPage />} />
           <Route path="/don" element={<DonLandingPage />} />
-          <Route path="/edgar" element={<EdgarLandingPage />} />
+          <Route path="/edgar" element={<Navigate to="/team" replace />} />
+          <Route path="/flor" element={<AgentDetail profileId="18" />} />
           <Route path="/erika" element={<ErikaLandingPage />} />
           <Route path="/erika-graciano" element={<ErikaGracianoLandingPage />} />
           <Route path="/fernando-cabrera" element={<FernandoLandingPage />} />
@@ -132,7 +134,8 @@ export const AppContent = ({ helmetContext }: { helmetContext?: { helmet?: Helme
           <Route path="/agents/cozbi" element={<CozbiLandingPage />} />
           <Route path="/agents/david" element={<DavidLandingPage />} />
           <Route path="/agents/don" element={<DonLandingPage />} />
-          <Route path="/agents/edgar" element={<EdgarLandingPage />} />
+          <Route path="/agents/edgar" element={<Navigate to="/team" replace />} />
+          <Route path="/agents/flor" element={<Navigate to="/flor" replace />} />
           <Route path="/agents/erika" element={<ErikaLandingPage />} />
           <Route path="/agents/erika-graciano" element={<ErikaGracianoLandingPage />} />
           <Route path="/agents/fernando-cabrera" element={<FernandoLandingPage />} />

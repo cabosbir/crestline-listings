@@ -1,3 +1,4 @@
+import { flor } from "../data/florMartinez";
 import { useState, useEffect } from "react";
 import { useSearchParams, useLocation } from "react-router-dom";
 import Navbar from "@/components/Navbar";
@@ -71,12 +72,7 @@ const agents = [
     "name": "Cozbi Sanchez",
     "email": "Cozbi@bajainternationalrealty.com"
   },
-  {
-    "id": 10,
-    "slug": "edgar",
-    "name": "Edgar Pacheco",
-    "email": "Edgar@bircabo.com"
-  },
+  flor,
   {
     "id": 11,
     "slug": "fernando-cabrera",

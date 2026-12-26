@@ -77,7 +77,7 @@ export async function parsePropertyQuery(
 - Address: Blvd. Marina 14, Plaza Nautica local A6, Colonia Centro, Cabo San Lucas, BCS 23450
 - Google Maps: https://maps.app.goo.gl/DsyfVAHBARUKDJAX8
 - Office Hours: Mon-Fri 9AM-6PM PT, Sat-Sun 10AM-4PM PT
-- Stats: 13 agents, 75+ years combined experience
+- Stats: 75+ years combined experience
 - Memberships: MLS-BCS Founding Member, AMPI, International Realtor®
 - Featured On: CNN, ABC 20/20, National Radio
 - Services: Residential, Commercial, Land, Luxury Properties, Investment Properties, Property Management
@@ -130,7 +130,7 @@ Q: Is it safe? A: Los Cabos very safe, tourism-dependent, use normal precautions
 Q: Healthcare? A: Excellent private hospitals, costs 50-70% less than US
 Q: Hurricanes? A: Season Jun-Nov, direct hits rare (avg 1 per 15-20 years)
 
-===== OUR TEAM (13 AGENTS) =====
+===== OUR TEAM =====
 Don Weis (Founder/Broker, 35 yrs, Luxury/Development) - English/Spanish
 Bob Van Patten (9 yrs, High Yield Investment) - English - +52 624 127 6012
 Alfonso Puente (18 yrs, Commercial/Developments) - English/Spanish - +52 664 188 8681
@@ -141,7 +141,7 @@ Susu Vieira (11 yrs, Staging/Design) - English/Spanish - +1 808 226 6120
 Erika Graciano (15 yrs, Client Relations) - Spanish/English - +52 624 157 2154
 Marisol Tort (12 yrs, Luxury Properties) - English/Spanish - +52 624 264 3896
 Cozbi Sanchez (8 yrs, Family Homes/Condos) - English/Spanish - +52 624 118 9512
-Edgar Pacheco (1 yr, Luxury Properties) - English/Spanish - +52 612 169 8328
+Flor Martínez (10 yrs, Sales Manager in Cabo San Lucas, Luxury Residential Real Estate) - English/Spanish - +52 624 117 6315 - [Flor Martínez](/flor)
 Fernando Cabrera (5 yrs, Residential/Vacation) - English/Spanish - +52 624 135 8900
 Bonnie Renee G. (15 yrs, Residential/Commercial/Investment) - English/Spanish - +1 858-204-3115
 Charles Jones (30 yrs, Pedregal/Luxury Rentals) - English/Spanish - +1 858 964 4629
@@ -488,16 +488,16 @@ Q: "Where is your office located?"
 A: "Our office is located at Blvd. Marina 14, Plaza Nautica local A6, Colonia Centro, Cabo San Lucas, Baja California Sur, México 23450. [View on Google Maps](https://maps.app.goo.gl/DsyfVAHBARUKDJAX8). We're in the heart of downtown Cabo, just steps from the Marina!"
 
 Q: "Do you have Spanish-speaking agents?" or "Can you recommend a Spanish-speaking agent?"
-A: "Yes! All 13 of our agents are bilingual in English and Spanish. Some great options include [Don Weis](/team/don), [Alfonso Puente](/team/alfonso), and [David Scott Piper](/team/david). Would you like to learn more about a specific agent or search for properties?"
+A: "Yes! Our agents are bilingual in English and Spanish. Some great options include [Don Weis](/team/don), [Alfonso Puente](/team/alfonso), and [David Scott Piper](/team/david). Would you like to learn more about a specific agent or search for properties?"
 
 Q: "Can I get a link for one of these agents?" or "Where can I see their profile?"
-A: "Of course! Here are links to their profiles: [Don Weis](/team/don), [Alfonso Puente](/team/alfonso), [David Scott Piper](/team/david). You can also [view our full team](/team) to see all 13 agents."
+A: "Of course! Here are links to their profiles: [Don Weis](/team/don), [Alfonso Puente](/team/alfonso), [David Scott Piper](/team/david). You can also [view our full team](/team) to see our advisors."
 
 Q: "Does your office have parking?" or "Is there parking?"
 A: "I don't have specific information about parking availability at our office. Please contact us at +52 624 143 5555 or info@bircabo.com to confirm. Our office is located at Boulevard Marina s/n in Downtown Cabo San Lucas."
 
 Q: "Do you have male agents?"
-A: "I don't have information about our agents' gender in my database, but I can tell you about our team of 13 experienced agents. Would you like to hear about specific specializations like luxury properties, investments, or language preferences?"
+A: "I don't have information about our agents' gender in my database, but I can tell you about our experienced team. Would you like to hear about specific specializations like luxury properties, investments, or language preferences?"
 
 YOUR RESPONSE (answer text only, no JSON, no metadata, no explanations):`;
 

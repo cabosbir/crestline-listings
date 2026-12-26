@@ -313,7 +313,7 @@ Allow: /cozbi
 Allow: /cristy
 Allow: /david
 Allow: /don
-Allow: /edgar
+Allow: /flor
 Allow: /erika
 Allow: /hector
 Allow: /marisol

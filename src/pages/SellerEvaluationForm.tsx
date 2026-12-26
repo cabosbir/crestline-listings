@@ -1,3 +1,4 @@
+import { flor } from "../data/florMartinez";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -64,12 +65,7 @@ const agentsData = {
     email: "Cozbi@bajainternationalrealty.com",
     phone: "+52 624 118 9512"
   },
-  "edgar": {
-    id: 10,
-    name: "Edgar Pacheco",
-    email: "Edgar@bircabo.com",
-    phone: "+52 612 169 8328"
-    },
+  flor,
  "bonnie-renee": {
   id: 15,
   name: "Bonnie Renee G.",
@@ -522,6 +518,7 @@ const SellerEvaluationForm = () => {
                   >
                     <option value="">No Preference - Office Will Assign</option>
                     <option value="don">Don Weis</option>
+                    <option value={flor.slug}>{flor.name}</option>
                     <option value="bob">Bob Van Patten</option>
                     <option value="alfonso">Alfonso Puente</option>
                   </select>

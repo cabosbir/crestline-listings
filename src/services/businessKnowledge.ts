@@ -1,3 +1,4 @@
+import { flor } from "../data/florMartinez";
 // ====================================================================
 // BUSINESS KNOWLEDGE BASE
 // Safe, public business information for AI chatbot responses
@@ -223,18 +224,7 @@ export const TEAM_INFO: AgentInfo[] = [
     certifications: ["REALTOR®", "ABR", "SRS", "MLS Member"],
     bio: "Brings dedication and genuine care to every transaction."
   },
-  {
-    name: "Edgar Pacheco",
-    title: "Real Estate Advisor",
-    specialization: "Luxury Properties",
-    yearsExperience: 1,
-    phone: "+52 612 169 8328",
-    email: "Edgar@bircabo.com",
-    slug: "edgar",
-    languages: ["English", "Spanish"],
-    certifications: ["REALTOR®", "MLS Member"],
-    bio: "Your insider advantage with analytical precision."
-  },
+  flor,
   {
     name: "Fernando Cabrera",
     title: "Real Estate Advisor",
