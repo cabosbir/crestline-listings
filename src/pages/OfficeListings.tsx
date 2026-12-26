@@ -7,7 +7,7 @@ import PropertyCard from "@/components/PropertyCard";
 import { Button } from "@/components/ui/button";
 import { fetchListings, convertMLSToPropertyCard } from "@/services/flexMlsService";
 
-const CACHE_KEY = "office-listings-auto-v16";
+const CACHE_KEY = "office-listings-auto-v17";
 const CACHE_TIME_KEY = `${CACHE_KEY}-time`;
 const CACHE_TTL = 3 * 60 * 60 * 1000; // 3 hours
 const ITEMS_PER_PAGE = 9;
@@ -24,7 +24,7 @@ const BIR_AGENT_EMAILS = new Set([
   'cabocharlie79@gmail.com',
   'cozbi@bajainternationalrealty.com',
   'david@bircabo.com',
-  'edgar@bircabo.com',
+  'flor@bircabo.com',
   'fernando@bircabo.com',
   'hector@bircabo.com',
   'mtortricardi@gmail.com',
@@ -39,7 +39,8 @@ const BIR_AGENT_PHONES = new Set([
   '18582043115',
   '526121205289',
   '526241276012',
-  '526121698328',
+  '526241176315',
+  '6241176315',
   '526241097909',
   '526241189512',
   '526241435555',

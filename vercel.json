@@ -566,6 +566,15 @@
     }
   ],
   "redirects": [
+    {"source":"/edgar","destination":"/team","permanent":true},
+    {"source":"/agents/edgar","destination":"/team","permanent":true},
+    {"source":"/team/10","destination":"/team","permanent":true},
+    {"source":"/seller-evaluation/edgar","destination":"/seller-evaluation","permanent":true},
+    {"source":"/agents/edgar/seller-evaluation","destination":"/seller-evaluation","permanent":true},
+    {"source":"/new-client/edgar","destination":"/contact","permanent":true},
+    {"source":"/agents/edgar/new-client","destination":"/contact","permanent":true},
+    {"source":"/agents/flor","destination":"/flor","permanent":true},
+    {"source":"/team/18","destination":"/flor","permanent":true},
     {
       "source": "/spa.html",
       "destination": "/",
