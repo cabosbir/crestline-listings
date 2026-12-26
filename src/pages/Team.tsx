@@ -298,7 +298,7 @@ const Team = () => {
         <div className="container mx-auto px-4 text-center">
           <h2 className="text-4xl md:text-5xl font-bold mb-6">Ready to Work With Us?</h2>
           <p className="text-xl mb-8 max-w-2xl mx-auto opacity-90">
-            Let us help you buy or sell property in Los Cabos, Cerritos, El Pescadero and Todos Santos.
+            Let us help you buy or sell property in Los Cabos, Cerritos, El Pescadero and Todos Santos. Browse <a className="font-semibold underline underline-offset-4" href="/cabo-homes-for-sale.html">homes for sale in Los Cabos</a> and share your shortlist with an advisor.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
