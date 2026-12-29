@@ -56,6 +56,33 @@ function ScrollToTop() {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
       }
     });
+    // Featured cards above the reductions arrive in stages. Keep this one
+    // deep link aligned until a visitor takes control of the page.
+    if (hash === "#price-reductions" && typeof ResizeObserver !== "undefined") {
+      const section = document.getElementById("price-reductions");
+      const featured = document.getElementById("featured-properties");
+      if (section && featured) {
+        const events = new AbortController();
+        const observer = new ResizeObserver(() => {
+          if (!events.signal.aborted && window.location.hash === hash) {
+            section.scrollIntoView({ block: "start", behavior: "instant" });
+          }
+        });
+        const stop = () => {
+          window.cancelAnimationFrame(frame);
+          observer.disconnect();
+          events.abort();
+          window.clearTimeout(deadline);
+        };
+        // Match the featured listing loader's timeout, including its error state.
+        const deadline = window.setTimeout(stop, 16000);
+        for (const event of ["wheel", "touchstart", "pointerdown", "keydown", "pagehide", "hashchange"]) {
+          window.addEventListener(event, stop, { passive: true, capture: true, signal: events.signal });
+        }
+        observer.observe(featured);
+        return stop;
+      }
+    }
     return () => window.cancelAnimationFrame(frame);
   }, [pathname, hash]);
 
